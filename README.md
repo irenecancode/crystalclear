@@ -1,24 +1,45 @@
 # TokenLens (prototype)
 
-Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note, then **Copy for agent** to get a compact markdown spec you can paste into Claude Code or Cursor. No screenshots needed.
+Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note. Everyone with the project link sees the same notes and threads, and **Copy for agent** gives you a compact markdown spec to paste into Claude Code or Cursor.
 
-## Run
+## Repo layout
+
+| Path | What |
+|---|---|
+| `src/tokenlens.js` | The overlay (hover inspector, token matching, notes UI). Plain JS, no dependencies. |
+| `build.mjs` | Builds the overlay into `web/public/tl.js` and `dist/` (a standalone bookmarklet with local-only notes). |
+| `web/` | Next.js app: notes API, project pages, and hosting for `tl.js`. |
+| `web/db/migrations/` | Postgres schema (projects → notes → replies). |
+| `docker-compose.yml` | Local Postgres for development. |
+
+## Run locally
 
 ```bash
-node build.mjs          # writes dist/index.html (install page + bookmarklet) and dist/tokenlens.js
-python3 -m http.server 4477 --directory dist
+docker compose up -d                       # Postgres on :54329
+cd web && cp .env.example .env.local
+npm install && npm run db:migrate
+PORT=3077 npm run dev                      # also rebuilds the overlay
 ```
 
-Open http://localhost:4477, drag **◎ TokenLens** to the bookmarks bar, then click it on any site. If the site blocks the bookmark, paste `dist/tokenlens.js` into the DevTools console instead.
+1. Open http://localhost:3077 and create a project.
+2. On the project page, drag the pink bookmarklet to your bookmarks bar.
+3. Open a page, click the bookmark, select an element and add a note. It shows up on the project page and for anyone else using the same bookmarklet.
 
-## What it detects
+## How sharing works (for now)
 
-- **Tokens:** every `--*` variable on `:root` (skipping Tailwind's internal `--tw-*` variables), classified by name and value into colors, spacing, radius, type scale, fonts and shadows. Tailwind v4's `--spacing` is treated as a scale. shadcn-style raw HSL values and `oklch()`/`lab()` colors are supported.
-- **Per element:** text color, background, border, radius, padding, margin, gap, font size and family, and shadow. Each value shows ✓ with the token name, or ⚠ with the nearest token.
-- **No tokens on the page?** Paste them (as CSS variables or JSON) in the Tokens tab, or it falls back to checking a 4px grid.
+- **No accounts.** The project's `share_key` (in its URL) is the password. Anyone holding it can read, add, reply to and resolve notes.
+- Each browser gets a random author id and a display name. Only the author can edit or delete their own note.
+- Shared notes refresh about every 4 seconds (polling, not real-time yet).
+- API: `GET/POST /api/p/:key/notes?page=`, `GET/PATCH/DELETE /api/p/:key/notes/:id`, `POST /api/p/:key/notes/:id/replies`. Replies take `author_kind: "agent"`, so an agent can post into a thread as itself.
 
-## Limits (prototype)
+## Deploying
 
-- Notes live in `localStorage` for that page in that browser, so nothing is shared yet.
+The app needs a Postgres `DATABASE_URL`, for example from Supabase or Neon (use the pooled connection string). Run `npm run db:migrate` against it once, then deploy `web/` to Vercel with that env var.
+
+A bookmarklet loads `tl.js` from wherever the app runs. A deployed (https) prototype can't reliably load from `localhost`, so test on your real Vercel site after the app is deployed.
+
+## Limits
+
+- No sign-in, rate limiting or spam protection yet. Keep share links private.
 - Source file / component name only shows in dev builds, or on elements tagged with `data-source`.
 - Margins that look like `auto` centering are ignored.

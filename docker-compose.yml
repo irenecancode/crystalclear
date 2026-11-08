@@ -1,0 +1,14 @@
+# Local Postgres for development: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tokenlens
+      POSTGRES_PASSWORD: tokenlens
+      POSTGRES_DB: tokenlens
+    ports:
+      - "54329:5432"
+    volumes:
+      - tokenlens-db:/var/lib/postgresql/data
+volumes:
+  tokenlens-db:

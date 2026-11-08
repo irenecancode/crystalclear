@@ -4,7 +4,8 @@
  * site's own design tokens (CSS custom properties). Click to select, write a note,
  * and copy all notes as compact, agent-ready markdown.
  *
- * Runs as a bookmarklet or pasted into the DevTools console. No backend.
+ * Runs as a bookmarklet or pasted into the DevTools console. Notes are shared through the
+ * TokenLens API when a project bookmarklet set window.__TOKENLENS_CONFIG, otherwise kept in localStorage.
  */
 (() => {
   'use strict';
@@ -12,13 +13,60 @@
 
   const doc = document;
   const root = doc.documentElement;
-  const LS_NOTES = 'tokenlens:notes:' + location.origin + location.pathname;
+  const PAGE = location.origin + location.pathname;
   const LS_CUSTOM = 'tokenlens:custom-tokens';
   const LS_SIDE = 'tokenlens:side';
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } },
   };
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
+
+  /* ------------------------------------------------------------------ notes backend */
+
+  // Who is commenting: a random per-browser id (not an account) + a display name.
+  const me = { id: store.get('tokenlens:author-id', ''), name: store.get('tokenlens:author-name', '') };
+  if (!me.id) { me.id = newId(); store.set('tokenlens:author-id', me.id); }
+
+  // Shared mode when the project bookmarklet set a config; otherwise notes stay in this browser.
+  const CFG = window.__TOKENLENS_CONFIG && window.__TOKENLENS_CONFIG.api && window.__TOKENLENS_CONFIG.key ? window.__TOKENLENS_CONFIG : null;
+
+  const remoteBackend = CFG && (() => {
+    const base = `${CFG.api.replace(/\/$/, '')}/api/p/${encodeURIComponent(CFG.key)}`;
+    async function req(path, opts = {}) {
+      const r = await fetch(base + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-TL-Author': me.id } });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    }
+    const send = (method, data) => ({ method, body: JSON.stringify(data) });
+    return {
+      shared: true,
+      list: () => req(`/notes?page=${encodeURIComponent(PAGE)}`).then(d => { backendInfo.project = d.project?.name || ''; return d.notes; }),
+      add: n => req('/notes', send('POST', { ...n, page_url: PAGE, author_name: me.name })).then(d => d.note),
+      update: (id, patch) => req(`/notes/${id}`, send('PATCH', patch)).then(d => d.note),
+      remove: id => req(`/notes/${id}`, { method: 'DELETE' }),
+      reply: (id, body) => req(`/notes/${id}/replies`, send('POST', { body, author_name: me.name })).then(d => d.note),
+    };
+  })();
+
+  const localBackend = (() => {
+    const KEY = 'tokenlens:notes2:' + PAGE;
+    const all = () => store.get(KEY, []);
+    const save = list => store.set(KEY, list);
+    const edit = (id, fn) => { const list = all(); const n = list.find(x => x.id === id); if (n) { fn(n); n.updated_at = new Date().toISOString(); save(list); } return n; };
+    return {
+      shared: false,
+      list: async () => all(),
+      add: async n => { const note = { ...n, id: newId(), page_url: PAGE, author_name: me.name || 'You', author_kind: 'human', status: 'open', replies: [], mine: true, created_at: new Date().toISOString() }; save([...all(), note]); return note; },
+      update: async (id, patch) => edit(id, n => Object.assign(n, patch)),
+      remove: async id => save(all().filter(n => n.id !== id)),
+      reply: async (id, body) => edit(id, n => n.replies.push({ id: newId(), body, author_name: me.name || 'You', author_kind: 'human', mine: true, created_at: new Date().toISOString() })),
+    };
+  })();
+
+  const backend = remoteBackend || localBackend;
+  const backendInfo = { project: '', error: '' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const round = n => Math.round(n * 100) / 100;
   const px = n => (n === 0 ? '0' : round(n) + 'px');
@@ -389,6 +437,21 @@
   h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #7d838d; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #34d399; color: #062b1d; font-weight: 600; padding: 8px 14px; border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity .2s; }
   .toast.show { opacity: 1; }
+  .note.active { background: #1d2027; margin: 0 -12px; padding: 6px 12px; }
+  .note.resolved .n { background: #555b66; }
+  .note.resolved .t { opacity: .6; }
+  .thread { background: #1a1d22; }
+  .npin { width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 10.5px; display: grid; place-items: center; }
+  .npin.resolved { background: #555b66; }
+  .nbody { margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
+  .reply { margin-top: 10px; padding-left: 10px; border-left: 2px solid #343944; white-space: pre-wrap; word-break: break-word; }
+  .badge { font-size: 10px; font-weight: 600; color: #6ea8fe; border: 1px solid #6ea8fe; border-radius: 999px; padding: 0 5px; }
+  .spec { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #9aa0aa; margin-top: 4px; }
+  input.name { width: 100%; font: inherit; color: #e8eaed; background: #0f1114; border: 1px solid #ff5ca8; border-radius: 8px; padding: 7px 8px; margin-top: 10px; }
+  input.name:focus { outline: 2px solid #6ea8fe; outline-offset: -1px; }
+  .mode.on { color: #34d399; font-weight: 600; }
+  button.link { background: none; border: 0; padding: 0; color: #6ea8fe; text-decoration: underline; }
+  button:disabled { opacity: .5; cursor: default; }
   kbd { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; background: #23262d; border: 1px solid #343944; border-radius: 4px; padding: 0 4px; }
   `;
 
@@ -412,9 +475,15 @@
     inspecting: true,
     hovered: null,
     locked: null,
-    view: 'inspect', // 'inspect' | 'tokens'
-    notes: store.get(LS_NOTES, []),
+    openNote: null,     // id of the note whose thread is open
+    view: 'inspect',    // 'inspect' | 'tokens'
+    notes: [],
+    showResolved: false,
     draft: '',
+    replyDraft: '',
+    nameDraft: '',
+    pasteDraft: null,
+    busy: false,
   };
   const noteEls = new Map(); // note id -> element
 
@@ -423,23 +492,58 @@
       if (noteEls.get(note.id)?.isConnected) continue;
       let el = null;
       try { el = doc.querySelector(note.selector); } catch { /* bad selector */ }
-      if (el && note.text && textOf(el) !== note.text) {
-        try { el = [...doc.querySelectorAll(note.selector)].find(e => textOf(e) === note.text) || el; } catch { /* ignore */ }
+      if (el && note.element_text && textOf(el) !== note.element_text) {
+        try { el = [...doc.querySelectorAll(note.selector)].find(e => textOf(e) === note.element_text) || el; } catch { /* ignore */ }
       }
       if (el) noteEls.set(note.id, el); else noteEls.delete(note.id);
     }
   }
-  const saveNotes = () => store.set(LS_NOTES, state.notes);
+
+  // Pull notes from the backend; only re-render when something changed.
+  let lastSig = '';
+  async function refresh(force) {
+    try {
+      const notes = await backend.list();
+      const hadError = !!backendInfo.error;
+      backendInfo.error = '';
+      const sig = JSON.stringify(notes);
+      if (!force && !hadError && sig === lastSig) return;
+      lastSig = sig;
+      state.notes = notes;
+      if (state.openNote && !notes.some(n => n.id === state.openNote)) state.openNote = null;
+      resolveNotes();
+      render();
+    } catch (e) {
+      const msg = `Can't reach the notes server (${e.message}).`;
+      if (backendInfo.error !== msg) { backendInfo.error = msg; render(); }
+    }
+  }
+  function upsert(note) {
+    if (!note) return;
+    const i = state.notes.findIndex(n => n.id === note.id);
+    if (i >= 0) state.notes[i] = note; else state.notes.push(note);
+    lastSig = '';
+    resolveNotes();
+  }
 
   let toastTimer;
   function toast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
   const current = () => state.locked || state.hovered;
+  const numberOf = n => state.notes.indexOf(n) + 1;
+  const ago = d => {
+    const s = (Date.now() - new Date(d).getTime()) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    return new Date(d).toLocaleDateString();
+  };
+  const who = (name, kind) => `<b>${esc(name)}</b>${kind === 'agent' ? '<span class="badge">agent</span>' : ''}`;
 
   function tokenSummary() {
     const c = k => T[k].length;
@@ -451,11 +555,48 @@
     return F.map(f => `<tr class="${f.status}"><td class="k">${esc(f.prop)}</td><td class="v">${f.swatch ? `<span class="sw" style="background:${f.swatch}"></span>` : ''}${esc(f.value)}${f.match ? `<span class="m">${f.nearSwatch ? `<span class="sw" style="background:${f.nearSwatch}"></span>` : ''}${esc(f.match)}</span>` : ''}</td></tr>`).join('');
   }
 
+  // Shared mode needs a display name before you can post.
+  const nameField = () => (me.name || !backend.shared ? '' : `<input data-field="name" class="name" maxlength="60" placeholder="Your name (shown to collaborators)" value="${esc(state.nameDraft)}">`);
+  function ensureName() {
+    if (me.name) return true;
+    const v = state.nameDraft.trim().slice(0, 60);
+    if (!v) {
+      if (!backend.shared) return true;
+      toast('Add your name first');
+      panel.querySelector('[data-field="name"]')?.focus();
+      return false;
+    }
+    me.name = v;
+    store.set('tokenlens:author-name', v);
+    return true;
+  }
+
+  function renderThread(n) {
+    const found = !!noteEls.get(n.id);
+    return `<section class="thread">
+      <div class="row between">
+        <span class="row"><span class="npin ${n.status}">${numberOf(n)}</span>${who(n.author_name, n.author_kind)}<span class="muted small">${ago(n.created_at)}${n.status === 'resolved' ? ' · resolved' : ''}</span></span>
+        <button class="ghost" data-act="close-thread" title="Close thread (Esc)">✕</button>
+      </div>
+      <div class="nbody">${n.body ? esc(n.body) : '<span class="muted">(no comment)</span>'}</div>
+      ${n.replies.map(r => `<div class="reply"><div class="row">${who(r.author_name, r.author_kind)}<span class="muted small">${ago(r.created_at)}</span></div><div>${esc(r.body)}</div></div>`).join('')}
+      ${nameField()}
+      <textarea data-field="reply" placeholder="Reply…">${esc(state.replyDraft)}</textarea>
+      <div class="row between" style="margin-top:8px">
+        <span class="row"><button data-act="status">${n.status === 'open' ? '✓ Resolve' : 'Reopen'}</button>${n.mine ? `<button class="ghost" data-act="del" data-id="${n.id}">Delete</button>` : ''}</span>
+        <button class="primary" data-act="reply" ${state.busy ? 'disabled' : ''}>Reply</button>
+      </div>
+      ${found ? '' : `<div class="small" style="color:#fbbf24;margin-top:10px">This element isn't on the page anymore. Values from when the note was made:</div>
+        <div class="spec">${n.spec.map(s => `<div>${esc(s)}</div>`).join('')}</div>`}
+    </section>`;
+  }
+
   function renderInspect() {
     const el = current();
-    let html = '';
+    const open = state.openNote ? state.notes.find(n => n.id === state.openNote) : null;
+    let html = open ? renderThread(open) : '';
     if (!el) {
-      html += `<section><div class="muted">${state.inspecting
+      if (!open) html += `<section><div class="muted">${state.inspecting
         ? 'Hover any element to see its live styles matched against this site\'s tokens. <b style="color:#e8eaed">Click</b> to select and leave a note.'
         : 'Inspect is off, so the page works normally (open menus, modals, etc.). Turn it back on to select.'}</div>
         <div class="muted small" style="margin-top:6px"><kbd>Esc</kbd> unselect / pause · <kbd>↑</kbd> parent when selected</div></section>`;
@@ -465,27 +606,33 @@
       const comp = componentOf(el);
       const r = el.getBoundingClientRect();
       const cls = classesOf(el);
+      const heading = open ? 'Element, live values' : state.locked ? 'Selected' : 'Hovering · click to select';
       html += `<section>
-        <div class="row between"><span class="muted small">${state.locked ? 'Selected' : 'Hovering · click to select'}</span>
-          ${state.locked ? '<span class="row"><button class="ghost" data-act="parent" title="Select parent (↑)">↑ Parent</button><button class="ghost" data-act="unlock">Unselect</button></span>' : ''}</div>
+        <div class="row between"><span class="muted small">${heading}</span>
+          ${state.locked && !open ? '<span class="row"><button class="ghost" data-act="parent" title="Select parent (↑)">↑ Parent</button><button class="ghost" data-act="unlock">Unselect</button></span>' : ''}</div>
         <div class="sel" style="margin-top:4px">${esc(selectorFor(el))}</div>
         <div class="muted small" style="margin-top:2px">${Math.round(r.width)}×${Math.round(r.height)}${textOf(el) ? ` · “${esc(textOf(el).slice(0, 40))}”` : ''}${comp.name ? ` · &lt;${esc(comp.name)}&gt;` : ''}${comp.source ? ` · ${esc(comp.source)}` : ''}</div>
         ${cls ? `<div class="chips">${cls.split(' ').slice(0, 14).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}
         <table>${findingRows(F)}</table>
         <div class="summary">${ok ? `<b class="ok">${ok} on-token</b>` : ''}${ok && off ? ' · ' : ''}${off ? `<b class="off">${off} off-token</b>` : ''}${!ok && !off ? '<span class="muted">nothing to match</span>' : ''}</div>
-        ${state.locked ? `<textarea placeholder="What should change? e.g. “padding feels cramped — use spacing×4”">${esc(state.draft)}</textarea>
-        <div class="row between" style="margin-top:8px"><button data-act="copy-one">Copy this element</button><button class="primary" data-act="add">Add note</button></div>` : ''}
+        ${state.locked && !open ? `${nameField()}<textarea data-field="draft" placeholder="What should change? e.g. “padding feels cramped — use spacing×4”">${esc(state.draft)}</textarea>
+        <div class="row between" style="margin-top:8px"><button data-act="copy-one">Copy this element</button><button class="primary" data-act="add" ${state.busy ? 'disabled' : ''}>Add note</button></div>` : ''}
       </section>`;
     }
+
+    const openNotes = state.notes.filter(n => n.status === 'open');
+    const resolved = state.notes.filter(n => n.status !== 'open');
+    const row = n => `
+      <div class="note ${n.status} ${n.id === state.openNote ? 'active' : ''}" data-note="${n.id}"><span class="n">${numberOf(n)}</span><span class="body">
+        <div class="t">${esc(n.body || '(no comment)')}</div>
+        <div class="muted small t">${esc(n.author_name)} · ${ago(n.created_at)}${n.replies.length ? ` · 💬 ${n.replies.length}` : ''}${n.off_count ? ` · <span style="color:#fbbf24">⚠ ${n.off_count}</span>` : ''}${noteEls.get(n.id) ? '' : ' · <span style="color:#fbbf24">not on page</span>'}</div>
+      </span></div>`;
     html += `<section>
-      <div class="row between"><b>Notes (${state.notes.length})</b>
-        <span class="row">${state.notes.length ? '<button class="ghost" data-act="clear">Clear</button>' : ''}<button class="primary" data-act="copy" ${state.notes.length ? '' : 'disabled style="opacity:.5"'}>Copy for agent</button></span></div>
-      ${state.notes.length ? '<div style="margin-top:6px">' + state.notes.map((n, i) => `
-        <div class="note" data-note="${n.id}"><span class="n">${i + 1}</span><span class="body">
-          <div class="t">${esc(n.note || '(no comment)')}</div>
-          <div class="muted small t">${esc(n.selector)}${n.offCount ? ` · <span style="color:#fbbf24">⚠ ${n.offCount}</span>` : ''}${noteEls.get(n.id) ? '' : ' · <span style="color:#fbbf24">element not found</span>'}</div>
-        </span><button class="ghost" data-act="del" data-id="${n.id}" title="Delete">×</button></div>`).join('') + '</div>'
-        : '<div class="muted small" style="margin-top:4px">Select an element and add a note. Notes are saved in this browser for this page.</div>'}
+      <div class="row between"><b>Notes (${openNotes.length} open)</b>
+        <button class="primary" data-act="copy" ${state.notes.length ? '' : 'disabled'}>Copy for agent</button></div>
+      ${state.notes.length ? '<div style="margin-top:6px">' + openNotes.map(row).join('') + '</div>'
+        : `<div class="muted small" style="margin-top:4px">Select an element and add a note. ${backend.shared ? 'Everyone with the project link will see it.' : 'Notes are saved in this browser for this page.'}</div>`}
+      ${resolved.length ? `<button class="link" data-act="toggle-resolved" style="margin-top:6px">${state.showResolved ? 'Hide' : 'Show'} ${resolved.length} resolved</button>${state.showResolved ? resolved.map(row).join('') : ''}` : ''}
     </section>`;
     return html;
   }
@@ -506,15 +653,19 @@
     <section>
       <b>Paste extra tokens</b>
       <div class="muted small">CSS (<code>--brand: #3b82f6;</code>) or JSON (<code>{"color":{"brand":"#3b82f6"}}</code>). Saved in this browser.</div>
-      <textarea class="paste" placeholder="--brand: #3b82f6;&#10;--radius-card: 12px;&#10;--space-4: 16px;">${esc(Object.entries(store.get(LS_CUSTOM, {})).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
+      <textarea class="paste" data-field="paste" placeholder="--brand: #3b82f6;&#10;--radius-card: 12px;&#10;--space-4: 16px;">${esc(state.pasteDraft ?? Object.entries(store.get(LS_CUSTOM, {})).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
       <div class="row between" style="margin-top:8px"><button class="ghost" data-act="rescan">Rescan page</button><button class="primary" data-act="save-tokens">Save tokens</button></div>
     </section>`;
   }
 
   function render() {
     const keepScroll = panel.scrollTop;
-    const ta = panel.querySelector('textarea:not(.paste)');
-    const hadFocus = ta && sr.activeElement === ta;
+    const a = sr.activeElement;
+    const field = a && a.dataset ? a.dataset.field : null;
+    const sel = field ? [a.selectionStart, a.selectionEnd] : null;
+    const mode = backend.shared
+      ? `<span class="mode on">● Shared${backendInfo.project ? ' · ' + esc(backendInfo.project) : ''}</span>${me.name ? ` <span class="muted">as ${esc(me.name)}</span> <button class="link" data-act="rename">change</button>` : ''}`
+      : '<span class="mode">Local only: notes stay in this browser</span>';
     panel.innerHTML = `<header>
         <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>TokenLens</span>
         <button data-act="inspect" title="Toggle inspect (Esc)">${state.inspecting ? 'Inspecting' : 'Paused'}</button>
@@ -522,10 +673,17 @@
         <button class="ghost" data-act="side" title="Move panel">⇆</button>
         <button class="ghost" data-act="close" title="Close (run the bookmarklet again to reopen)">✕</button>
       </header>
-      <section class="muted small" style="padding-top:6px;padding-bottom:6px">${esc(tokenSummary())}</section>
+      <section class="muted small" style="padding-top:6px;padding-bottom:6px">
+        <div>${mode}</div>
+        ${backendInfo.error ? `<div style="color:#fbbf24">${esc(backendInfo.error)}</div>` : ''}
+        <div>${esc(tokenSummary())}</div>
+      </section>
       ${state.view === 'tokens' ? renderTokens() : renderInspect()}`;
     panel.scrollTop = keepScroll;
-    if (hadFocus) { const t = panel.querySelector('textarea:not(.paste)'); if (t) { t.focus(); t.selectionStart = t.selectionEnd = t.value.length; } }
+    if (field) {
+      const t = panel.querySelector(`[data-field="${field}"]`);
+      if (t) { t.focus({ preventScroll: true }); try { t.setSelectionRange(sel[0], sel[1]); } catch { /* not a text field */ } }
+    }
   }
 
   /* ------------------------------------------------------------------ agent export */
@@ -548,12 +706,23 @@
     return { lines, offCount: F.filter(f => f.status === 'off').length, note };
   }
 
+  // Re-measure live elements so the export reflects the current deploy.
+  function noteExport(n) {
+    const el = noteEls.get(n.id);
+    const base = el ? exportElement(el, n.body) : { lines: [...n.spec, '- (element not found on current page; values from when the note was made)'], note: n.body };
+    return { ...base, id: n.id, author: n.author_name, status: n.status, replies: n.replies };
+  }
+
   function exportMarkdown(items) {
-    const vp = `${innerWidth}×${innerHeight}`;
-    const out = [`## UI feedback — ${location.href} (viewport ${vp})`, `Tokens detected: ${tokenSummary()}. ✓ = matches a token, ⚠ = off-token.`, ''];
+    const out = [`## UI feedback — ${PAGE} (viewport ${innerWidth}×${innerHeight})`, `Tokens detected: ${tokenSummary()}. ✓ = matches a token, ⚠ = off-token.`, ''];
     items.forEach((it, i) => {
-      out.push(`### ${i + 1}. ${it.note ? it.note : '(no comment)'}`);
-      out.push(...it.lines, '');
+      out.push(`### ${i + 1}. ${it.note || '(no comment)'}${it.author ? ` — ${it.author}` : ''}${it.id ? ` [note ${it.id.slice(0, 8)}]` : ''}`);
+      out.push(...it.lines);
+      if (it.replies?.length) {
+        out.push('- thread:');
+        it.replies.forEach(r => out.push(`  - ${r.author_name}${r.author_kind === 'agent' ? ' (agent)' : ''}: ${r.body}`));
+      }
+      out.push('');
     });
     return out.join('\n').trim() + '\n';
   }
@@ -574,27 +743,49 @@
   function lock(el) {
     if (state.locked !== el) state.draft = '';
     state.locked = el;
+    state.openNote = null;
     state.view = 'inspect';
     render();
     // Focus synchronously; mousedown's default was prevented, so focus won't be pulled back to the page.
-    panel.querySelector('textarea:not(.paste)')?.focus({ preventScroll: true });
+    panel.querySelector('[data-field="name"]:placeholder-shown, [data-field="draft"]')?.focus({ preventScroll: true });
   }
 
-  panel.addEventListener('input', e => { if (e.target.matches('textarea:not(.paste)')) state.draft = e.target.value; });
+  function openThread(id) {
+    const n = state.notes.find(x => x.id === id);
+    if (!n) return;
+    const el = noteEls.get(id) || null;
+    if (state.openNote !== id) state.replyDraft = '';
+    state.openNote = id;
+    state.locked = el;
+    state.view = 'inspect';
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    render();
+  }
+
+  const closeThread = () => { state.openNote = null; state.locked = null; state.replyDraft = ''; render(); };
+
+  async function run(fn, failMsg) {
+    state.busy = true; render();
+    try { return await fn(); } catch (e) { toast(`${failMsg}: ${e.message}`); return undefined; } finally { state.busy = false; render(); }
+  }
+
+  const FIELDS = { draft: 'draft', reply: 'replyDraft', name: 'nameDraft', paste: 'pasteDraft' };
+  panel.addEventListener('input', e => { const f = e.target.dataset?.field; if (f && FIELDS[f]) state[FIELDS[f]] = e.target.value; });
   panel.addEventListener('keydown', e => {
-    if (e.target.matches('textarea:not(.paste)') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); panel.querySelector('[data-act="add"]')?.click(); }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      const f = e.target.dataset?.field;
+      if (f === 'draft' || (f === 'name' && state.locked && !state.openNote)) { e.preventDefault(); panel.querySelector('[data-act="add"]')?.click(); }
+      if (f === 'reply' || (f === 'name' && state.openNote)) { e.preventDefault(); panel.querySelector('[data-act="reply"]')?.click(); }
+    }
+    if (e.key === 'Escape' && state.openNote) { e.preventDefault(); closeThread(); }
     e.stopPropagation(); // don't let the site's shortcuts fire while typing
   });
   panel.addEventListener('click', async e => {
     const noteRow = e.target.closest('[data-note]');
     const btn = e.target.closest('[data-act]');
     const act = btn?.dataset.act;
-    if (!act && noteRow) {
-      const el = noteEls.get(noteRow.dataset.note);
-      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); lock(el); state.draft = state.notes.find(n => n.id === noteRow.dataset.note)?.note || ''; render(); }
-      else toast('That element is not on the page anymore');
-      return;
-    }
+    if (!act && noteRow) { openThread(noteRow.dataset.note); return; }
+    if (btn?.disabled) return;
     switch (act) {
       case 'inspect': state.inspecting = !state.inspecting; if (!state.inspecting) state.hovered = null; render(); break;
       case 'view': state.view = state.view === 'tokens' ? 'inspect' : 'tokens'; render(); break;
@@ -602,32 +793,66 @@
       case 'close': api.toggle(); break;
       case 'parent': if (state.locked?.parentElement && state.locked.parentElement !== root) lock(state.locked.parentElement); break;
       case 'unlock': state.locked = null; render(); break;
+      case 'close-thread': closeThread(); break;
+      case 'toggle-resolved': state.showResolved = !state.showResolved; render(); break;
+      case 'rename': {
+        const v = prompt('Your name (shown to collaborators)', me.name);
+        if (v && v.trim()) { me.name = v.trim().slice(0, 60); store.set('tokenlens:author-name', me.name); render(); }
+        break;
+      }
       case 'add': {
-        const el = state.locked; if (!el) break;
+        const el = state.locked;
+        if (!el || !ensureName()) break;
         const ex = exportElement(el, state.draft.trim());
-        const id = Math.random().toString(36).slice(2, 9);
-        state.notes.push({ id, selector: selectorFor(el), text: textOf(el), note: ex.note, lines: ex.lines, offCount: ex.offCount, at: new Date().toISOString() });
-        noteEls.set(id, el);
-        saveNotes();
+        const note = await run(() => backend.add({
+          selector: selectorFor(el), element_text: textOf(el), body: ex.note, spec: ex.lines,
+          off_count: ex.offCount, viewport: `${innerWidth}×${innerHeight}`,
+        }), 'Could not save note');
+        if (!note) break;
+        upsert(note);
+        noteEls.set(note.id, el);
         state.locked = null; state.draft = '';
         render();
-        toast(`Note ${state.notes.length} added`);
+        toast(`Note ${numberOf(note)} added${backend.shared ? ' · shared' : ''}`);
+        break;
+      }
+      case 'reply': {
+        const id = state.openNote, text = state.replyDraft.trim();
+        if (!id || !text || !ensureName()) break;
+        const note = await run(() => backend.reply(id, text), 'Could not send reply');
+        if (!note) break;
+        upsert(note); state.replyDraft = ''; render();
+        break;
+      }
+      case 'status': {
+        const n = state.notes.find(x => x.id === state.openNote);
+        if (!n) break;
+        const note = await run(() => backend.update(n.id, { status: n.status === 'open' ? 'resolved' : 'open' }), 'Could not update');
+        if (!note) break;
+        upsert(note);
+        if (note.status === 'resolved') { closeThread(); toast(`Note ${numberOf(note)} resolved`); } else render();
+        break;
+      }
+      case 'del': {
+        const id = btn.dataset.id;
+        if (!confirm(backend.shared ? 'Delete this note for everyone?' : 'Delete this note?')) break;
+        const ok = await run(() => backend.remove(id).then(() => true), 'Could not delete');
+        if (!ok) break;
+        state.notes = state.notes.filter(n => n.id !== id); noteEls.delete(id); lastSig = '';
+        if (state.openNote === id) closeThread(); else render();
         break;
       }
       case 'copy-one': {
         const el = state.locked; if (!el) break;
-        const ex = exportElement(el, state.draft.trim());
-        toast((await copy(exportMarkdown([ex]))) ? 'Copied element spec' : 'Copy failed');
+        toast((await copy(exportMarkdown([exportElement(el, state.draft.trim())]))) ? 'Copied element spec' : 'Copy failed');
         break;
       }
       case 'copy': {
-        // Re-measure live elements so the export reflects the current deploy.
-        const items = state.notes.map(n => { const el = noteEls.get(n.id); return el ? exportElement(el, n.note) : { lines: [...n.lines, '- (element not found on current page — values from when the note was made)'], note: n.note }; });
-        toast((await copy(exportMarkdown(items))) ? `Copied ${items.length} note${items.length > 1 ? 's' : ''} — paste into your agent` : 'Copy failed');
+        const open = state.notes.filter(n => n.status === 'open');
+        const items = (open.length ? open : state.notes).map(noteExport);
+        toast((await copy(exportMarkdown(items))) ? `Copied ${items.length} note${items.length > 1 ? 's' : ''}, paste into your agent` : 'Copy failed');
         break;
       }
-      case 'del': state.notes = state.notes.filter(n => n.id !== btn.dataset.id); noteEls.delete(btn.dataset.id); saveNotes(); render(); break;
-      case 'clear': if (confirm('Delete all notes on this page?')) { state.notes = []; noteEls.clear(); saveNotes(); render(); } break;
       case 'rescan': colorCache.clear(); pxCache.clear(); collectTokens(); render(); toast(`${T.all.length} tokens`); break;
       case 'save-tokens': {
         const txt = panel.querySelector('textarea.paste').value.trim();
@@ -641,6 +866,7 @@
           for (const m of txt.matchAll(/(--[\w-]+)\s*:\s*([^;\n]+);?/g)) parsed[m[1]] = m[2].trim();
         }
         store.set(LS_CUSTOM, parsed);
+        state.pasteDraft = null;
         collectTokens(); render();
         toast(`Saved ${Object.keys(parsed).length} pasted tokens`);
         break;
@@ -650,9 +876,7 @@
 
   pinsEl.addEventListener('click', e => {
     const pin = e.target.closest('[data-pin]');
-    if (!pin) return;
-    const el = noteEls.get(pin.dataset.pin);
-    if (el) { lock(el); state.draft = state.notes.find(n => n.id === pin.dataset.pin)?.note || ''; render(); }
+    if (pin) openThread(pin.dataset.pin);
   });
 
   /* ------------------------------------------------------------------ page events */
@@ -662,7 +886,7 @@
   let lastHover = null;
 
   function onMove(e) {
-    if (!state.visible || !state.inspecting || state.locked || ours(e)) return;
+    if (!state.visible || !state.inspecting || state.locked || state.openNote || ours(e)) return;
     const t = targetOf(e);
     if (t === lastHover) return;
     lastHover = t;
@@ -678,6 +902,7 @@
   function onKey(e) {
     if (!state.visible || ours(e)) return;
     if (e.key === 'Escape') {
+      if (state.openNote) { closeThread(); return; }
       if (state.locked) state.locked = null;
       else { state.inspecting = !state.inspecting; state.hovered = null; }
       render();
@@ -719,11 +944,12 @@
     // pins
     const html = [];
     state.notes.forEach((n, i) => {
+      if (n.status !== 'open' && n.id !== state.openNote) return;
       const pel = noteEls.get(n.id);
       if (!pel || !pel.isConnected) return;
       const r = pel.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight || (r.width === 0 && r.height === 0)) return;
-      html.push(`<div class="pin" data-pin="${n.id}" style="left:${Math.max(12, Math.min(innerWidth - 12, r.right))}px;top:${Math.max(12, r.top)}px" title="${esc(n.note)}">${i + 1}</div>`);
+      html.push(`<div class="pin" data-pin="${n.id}" style="left:${Math.max(12, Math.min(innerWidth - 12, r.right))}px;top:${Math.max(12, r.top)}px" title="${esc(n.body)}">${i + 1}</div>`);
     });
     const s = html.join('');
     if (pinsEl._last !== s) { pinsEl.innerHTML = s; pinsEl._last = s; }
@@ -739,11 +965,11 @@
     toggle() {
       state.visible = !state.visible;
       host.style.setProperty('display', state.visible ? 'block' : 'none', 'important');
-      if (state.visible) { state.inspecting = true; collectTokens(); resolveNotes(); render(); }
-      else { state.hovered = null; state.locked = null; }
+      if (state.visible) { state.inspecting = true; collectTokens(); resolveNotes(); render(); refresh(true); }
+      else { state.hovered = null; state.locked = null; state.openNote = null; }
     },
     destroy() {
-      cancelAnimationFrame(raf); mo.disconnect();
+      cancelAnimationFrame(raf); mo.disconnect(); clearInterval(poll);
       removeEventListener('pointermove', onMove, true);
       BLOCKED.forEach(t => removeEventListener(t, block, true));
       removeEventListener('keydown', onKey, true);
@@ -752,12 +978,16 @@
     },
     get tokens() { return T; },
     analyze: el => analyze(el),
-    exportMarkdown: () => exportMarkdown(state.notes.map(n => noteEls.get(n.id) ? exportElement(noteEls.get(n.id), n.note) : n)),
+    exportMarkdown: () => exportMarkdown(state.notes.filter(n => n.status === 'open').map(noteExport)),
+    refresh: () => refresh(true),
+    get notes() { return state.notes; },
   };
   window.__tokenlens = api;
 
   collectTokens();
-  resolveNotes();
   render();
   frame();
+  refresh(true);
+  // Shared mode: pick up collaborators' notes and replies (simple polling for now).
+  const poll = backend.shared ? setInterval(() => { if (state.visible && !doc.hidden) refresh(); }, 4000) : 0;
 })();

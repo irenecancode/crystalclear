@@ -1,0 +1,24 @@
+{
+  "name": "tokenlens-web",
+  "private": true,
+  "scripts": {
+    "predev": "node ../build.mjs",
+    "dev": "next dev",
+    "prebuild": "node ../build.mjs",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "postgres": "3.4.7",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "typescript": "5.8.3"
+  }
+}
