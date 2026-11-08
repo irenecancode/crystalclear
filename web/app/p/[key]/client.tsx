@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * A small loader bookmarklet: sets the project config and pulls the latest /tl.js
+ * A small loader bookmarklet: sets the project config and pulls the latest /cc.js
  * from this app, so the overlay updates without re-installing the bookmark.
  * React blocks `javascript:` hrefs in JSX, so the href is set on the DOM node directly.
  */
@@ -11,9 +11,9 @@ export function Bookmarklet({ origin, shareKey, label }: { origin: string; share
   const ref = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const cfg = JSON.stringify({ api: origin, key: shareKey });
-    const code = `(()=>{window.__TOKENLENS_CONFIG=${cfg};if(window.__tokenlens){window.__tokenlens.toggle();return}` +
-      `const s=document.createElement('script');s.src=${JSON.stringify(origin + '/tl.js')}+'?v='+Date.now();` +
-      `s.onerror=()=>alert('TokenLens could not load. This site may block outside scripts.');document.head.appendChild(s)})()`;
+    const code = `(()=>{window.__CRYSTALCLEAR_CONFIG=${cfg};if(window.__crystalclear){window.__crystalclear.toggle();return}` +
+      `const s=document.createElement('script');s.src=${JSON.stringify(origin + '/cc.js')}+'?v='+Date.now();` +
+      `s.onerror=()=>alert('Crystal Clear could not load. This site may block outside scripts.');document.head.appendChild(s)})()`;
     ref.current?.setAttribute('href', 'javascript:' + encodeURIComponent(code));
   }, [origin, shareKey]);
   return (

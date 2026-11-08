@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenLens</title>
+<title>Crystal Clear</title>
 <style>
   /* A tiny "design system" so the demo has tokens to match against. */
   :root {
@@ -46,7 +46,7 @@
   .tile h3 { margin: 0 0 calc(var(--spacing) * 1); font-size: var(--text-base); }
   .tile p { font-size: var(--text-sm); margin-bottom: calc(var(--spacing) * 4); }
   .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--color-pink-500); margin-bottom: calc(var(--spacing) * 2); }
-  /* Deliberately "eyeballed" values — what TokenLens should flag. */
+  /* Deliberately "eyeballed" values — what Crystal Clear should flag. */
   .btn.eyeballed { background: #3a7bf0; padding: 14px 18px; border-radius: 6px; font-size: 15px; }
   .tile.eyeballed { padding: 22px; border-radius: 10px; }
   .hint { font-size: var(--text-sm); color: var(--color-muted); margin-top: calc(var(--spacing) * 2); }
@@ -55,17 +55,17 @@
 </head>
 <body>
   <main class="wrap">
-    <h1>TokenLens <span style="color:var(--color-muted);font-weight:500">prototype</span></h1>
+    <h1>Crystal Clear <span style="color:var(--color-muted);font-weight:500">prototype</span></h1>
     <p>Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens. Click to leave a note, then copy every note as a compact spec your coding agent can act on, so you don't need screenshots.</p>
 
     <section class="card">
       <h2>1 · Install</h2>
       <div class="install">
-        <a class="bookmarklet" href="__BOOKMARKLET__" title="Drag me to your bookmarks bar">◎ TokenLens</a>
+        <a class="bookmarklet" href="__BOOKMARKLET__" title="Drag me to your bookmarks bar">◎ Crystal Clear</a>
         <button class="btn secondary" id="try">Try it on this page</button>
       </div>
       <p class="hint">Drag the black button to your bookmarks bar (Chrome: show the bar with <code>⌘⇧B</code>). Then open your Vercel prototype and click the bookmark. Click it again to hide the panel.</p>
-      <p class="hint warn">If clicking the bookmark does nothing (some sites block it), open DevTools → Console on your site and paste the contents of <code>dist/tokenlens.js</code>.</p>
+      <p class="hint warn">If clicking the bookmark does nothing (some sites block it), open DevTools → Console on your site and paste the contents of <code>dist/crystalclear.js</code>.</p>
     </section>
 
     <section class="card">

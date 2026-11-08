@@ -18,7 +18,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const project = await projectByKey((await params).key);
   if (!project) return err('project not found', 404);
   const authorId = authorOf(req);
-  if (!authorId) return err('missing X-TL-Author header');
+  if (!authorId) return err('missing X-CC-Author header');
   const b = await body(req);
   if (!b) return err('invalid JSON body');
 

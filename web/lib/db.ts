@@ -1,17 +1,17 @@
 import postgres from 'postgres';
 
-const g = globalThis as unknown as { __tlSql?: postgres.Sql };
+const g = globalThis as unknown as { __ccSql?: postgres.Sql };
 
 /** Lazily-created shared connection pool (survives dev hot reloads). */
 export function db() {
-  if (!g.__tlSql) {
+  if (!g.__ccSql) {
     // DATABASE_URL (Neon / local) or POSTGRES_URL (Supabase via the Vercel integration).
     const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
     // prepare:false keeps it compatible with Supabase/Neon transaction poolers.
-    g.__tlSql = postgres(url, { max: 5, prepare: false, idle_timeout: 20 });
+    g.__ccSql = postgres(url, { max: 5, prepare: false, idle_timeout: 20 });
   }
-  return g.__tlSql;
+  return g.__ccSql;
 }
 
 export type Project = { id: string; name: string; share_key: string; created_at: string };

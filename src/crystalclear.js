@@ -1,21 +1,21 @@
 /*
- * TokenLens — prototype inspector overlay.
+ * Crystal Clear — prototype inspector overlay.
  * Hover any element on a live site to see its real styles matched against the
  * site's own design tokens (CSS custom properties). Click to select, write a note,
  * and copy all notes as compact, agent-ready markdown.
  *
  * Runs as a bookmarklet or pasted into the DevTools console. Notes are shared through the
- * TokenLens API when a project bookmarklet set window.__TOKENLENS_CONFIG, otherwise kept in localStorage.
+ * Crystal Clear API when a project bookmarklet set window.__CRYSTALCLEAR_CONFIG, otherwise kept in localStorage.
  */
 (() => {
   'use strict';
-  if (window.__tokenlens) { window.__tokenlens.toggle(); return; }
+  if (window.__crystalclear) { window.__crystalclear.toggle(); return; }
 
   const doc = document;
   const root = doc.documentElement;
   const PAGE = location.origin + location.pathname;
-  const LS_CUSTOM = 'tokenlens:custom-tokens';
-  const LS_SIDE = 'tokenlens:side';
+  const LS_CUSTOM = 'crystalclear:custom-tokens';
+  const LS_SIDE = 'crystalclear:side';
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } },
@@ -25,16 +25,16 @@
   /* ------------------------------------------------------------------ notes backend */
 
   // Who is commenting: a random per-browser id (not an account) + a display name.
-  const me = { id: store.get('tokenlens:author-id', ''), name: store.get('tokenlens:author-name', '') };
-  if (!me.id) { me.id = newId(); store.set('tokenlens:author-id', me.id); }
+  const me = { id: store.get('crystalclear:author-id', ''), name: store.get('crystalclear:author-name', '') };
+  if (!me.id) { me.id = newId(); store.set('crystalclear:author-id', me.id); }
 
   // Shared mode when the project bookmarklet set a config; otherwise notes stay in this browser.
-  const CFG = window.__TOKENLENS_CONFIG && window.__TOKENLENS_CONFIG.api && window.__TOKENLENS_CONFIG.key ? window.__TOKENLENS_CONFIG : null;
+  const CFG = window.__CRYSTALCLEAR_CONFIG && window.__CRYSTALCLEAR_CONFIG.api && window.__CRYSTALCLEAR_CONFIG.key ? window.__CRYSTALCLEAR_CONFIG : null;
 
   const remoteBackend = CFG && (() => {
     const base = `${CFG.api.replace(/\/$/, '')}/api/p/${encodeURIComponent(CFG.key)}`;
     async function req(path, opts = {}) {
-      const r = await fetch(base + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-TL-Author': me.id } });
+      const r = await fetch(base + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-CC-Author': me.id } });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
       return data;
@@ -51,7 +51,7 @@
   })();
 
   const localBackend = (() => {
-    const KEY = 'tokenlens:notes2:' + PAGE;
+    const KEY = 'crystalclear:notes2:' + PAGE;
     const all = () => store.get(KEY, []);
     const save = list => store.set(KEY, list);
     const edit = (id, fn) => { const list = all(); const n = list.find(x => x.id === id); if (n) { fn(n); n.updated_at = new Date().toISOString(); save(list); } return n; };
@@ -455,7 +455,7 @@
   kbd { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; background: #23262d; border: 1px solid #343944; border-radius: 4px; padding: 0 4px; }
   `;
 
-  const host = doc.createElement('tokenlens-root');
+  const host = doc.createElement('crystalclear-root');
   host.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;';
   const sr = host.attachShadow({ mode: 'open' });
   sr.innerHTML = `<style>${STYLE}</style>
@@ -567,7 +567,7 @@
       return false;
     }
     me.name = v;
-    store.set('tokenlens:author-name', v);
+    store.set('crystalclear:author-name', v);
     return true;
   }
 
@@ -667,7 +667,7 @@
       ? `<span class="mode on">● Shared${backendInfo.project ? ' · ' + esc(backendInfo.project) : ''}</span>${me.name ? ` <span class="muted">as ${esc(me.name)}</span> <button class="link" data-act="rename">change</button>` : ''}`
       : '<span class="mode">Local only: notes stay in this browser</span>';
     panel.innerHTML = `<header>
-        <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>TokenLens</span>
+        <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>Crystal Clear</span>
         <button data-act="inspect" title="Toggle inspect (Esc)">${state.inspecting ? 'Inspecting' : 'Paused'}</button>
         <button data-act="view">${state.view === 'tokens' ? '← Inspect' : 'Tokens'}</button>
         <button class="ghost" data-act="side" title="Move panel">⇆</button>
@@ -797,7 +797,7 @@
       case 'toggle-resolved': state.showResolved = !state.showResolved; render(); break;
       case 'rename': {
         const v = prompt('Your name (shown to collaborators)', me.name);
-        if (v && v.trim()) { me.name = v.trim().slice(0, 60); store.set('tokenlens:author-name', me.name); render(); }
+        if (v && v.trim()) { me.name = v.trim().slice(0, 60); store.set('crystalclear:author-name', me.name); render(); }
         break;
       }
       case 'add': {
@@ -974,7 +974,7 @@
       BLOCKED.forEach(t => removeEventListener(t, block, true));
       removeEventListener('keydown', onKey, true);
       host.remove(); probe.remove();
-      delete window.__tokenlens;
+      delete window.__crystalclear;
     },
     get tokens() { return T; },
     analyze: el => analyze(el),
@@ -982,7 +982,7 @@
     refresh: () => refresh(true),
     get notes() { return state.notes; },
   };
-  window.__tokenlens = api;
+  window.__crystalclear = api;
 
   collectTokens();
   render();

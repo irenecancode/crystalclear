@@ -3,7 +3,7 @@
 export const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-TL-Author',
+  'Access-Control-Allow-Headers': 'Content-Type, X-CC-Author',
   'Access-Control-Allow-Private-Network': 'true', // lets a deployed site talk to a localhost API in dev
   'Access-Control-Max-Age': '86400',
 };
@@ -13,7 +13,7 @@ export const err = (message: string, status = 400) => json({ error: message }, s
 export const preflight = () => new Response(null, { status: 204, headers: CORS });
 
 export const authorOf = (req: Request) => {
-  const a = req.headers.get('x-tl-author') ?? '';
+  const a = req.headers.get('x-cc-author') ?? '';
   return /^[A-Za-z0-9_-]{6,64}$/.test(a) ? a : '';
 };
 

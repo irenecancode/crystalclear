@@ -30,7 +30,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ key: s
 
   return (
     <main>
-      <p className="small"><a href="/">TokenLens</a></p>
+      <p className="small"><a href="/">Crystal Clear</a></p>
       <h1>{project.name}</h1>
       <p>{open} open · {notes.length - open} resolved · {byPage.size} page{byPage.size === 1 ? '' : 's'}</p>
 

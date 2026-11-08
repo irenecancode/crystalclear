@@ -10,7 +10,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const project = await projectByKey(key);
   if (!project) return err('project not found', 404);
   const authorId = authorOf(req);
-  if (!authorId) return err('missing X-TL-Author header');
+  if (!authorId) return err('missing X-CC-Author header');
   const note = await noteById(project.id, id, authorId);
   if (!note) return err('note not found', 404);
   const b = await body(req);

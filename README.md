@@ -1,4 +1,4 @@
-# TokenLens (prototype)
+# Crystal Clear (prototype)
 
 Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note. Everyone with the project link sees the same notes and threads, and **Copy for agent** gives you a compact markdown spec to paste into Claude Code or Cursor.
 
@@ -6,9 +6,9 @@ Hover any element on a live site to see its real color, radius, spacing and type
 
 | Path | What |
 |---|---|
-| `src/tokenlens.js` | The overlay (hover inspector, token matching, notes UI). Plain JS, no dependencies. |
-| `build.mjs` | Builds the overlay into `web/public/tl.js` and `dist/` (a standalone bookmarklet with local-only notes). |
-| `web/` | Next.js app: notes API, project pages, and hosting for `tl.js`. |
+| `src/crystalclear.js` | The overlay (hover inspector, token matching, notes UI). Plain JS, no dependencies. |
+| `build.mjs` | Builds the overlay into `web/public/cc.js` and `dist/` (a standalone bookmarklet with local-only notes). |
+| `web/` | Next.js app: notes API, project pages, and hosting for `cc.js`. |
 | `web/db/migrations/` | Postgres schema (projects → notes → replies). |
 | `docker-compose.yml` | Local Postgres for development. |
 
@@ -34,9 +34,9 @@ PORT=3077 npm run dev                      # also rebuilds the overlay
 
 ## Deploying
 
-The app needs a Postgres `DATABASE_URL`, for example from Supabase or Neon (use the pooled connection string). Run `npm run db:migrate` against it once, then deploy `web/` to Vercel with that env var.
+The app needs a Postgres `DATABASE_URL`. On Vercel, add Neon from the project's **Storage** tab and it sets the variable for you. Migrations run automatically during `npm run build` whenever a database is configured.
 
-A bookmarklet loads `tl.js` from wherever the app runs. A deployed (https) prototype can't reliably load from `localhost`, so test on your real Vercel site after the app is deployed.
+A bookmarklet loads `cc.js` from wherever the app runs. A deployed (https) prototype can't reliably load from `localhost`, so test on your real Vercel site after the app is deployed.
 
 ## Limits
 

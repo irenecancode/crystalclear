@@ -1,5 +1,5 @@
 {
-  "name": "tokenlens-web",
+  "name": "crystalclear-web",
   "private": true,
   "scripts": {
     "predev": "node ../build.mjs",

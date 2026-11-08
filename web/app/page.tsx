@@ -26,7 +26,7 @@ export default function Home() {
 
   return (
     <main>
-      <h1>TokenLens</h1>
+      <h1>Crystal Clear</h1>
       <p>Comment on a live prototype with the real values: color, radius, spacing and type, each checked against the site&apos;s design tokens. Everyone with the project link sees the same notes, and so can your coding agent.</p>
       <form className="card" onSubmit={create}>
         <h2>New project</h2>

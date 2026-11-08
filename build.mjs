@@ -1,10 +1,10 @@
 // Builds the overlay:
 //  - dist/: standalone install page with a self-contained bookmarklet (local-only notes)
-//  - web/public/: tl.js served by the app (loaded by project bookmarklets) + demo page
+//  - web/public/: cc.js served by the app (loaded by project bookmarklets) + demo page
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const at = p => new URL(p, import.meta.url);
-const code = readFileSync(at('./src/tokenlens.js'), 'utf8');
+const code = readFileSync(at('./src/crystalclear.js'), 'utf8');
 const template = readFileSync(at('./src/index.template.html'), 'utf8');
 
 // Strip block comments + indentation + blank lines to keep the bookmark smaller; line comments are
@@ -16,10 +16,10 @@ const page = script => template
   .replace('__SCRIPT__', script);
 
 mkdirSync(at('./dist/'), { recursive: true });
-writeFileSync(at('./dist/tokenlens.js'), code);
-writeFileSync(at('./dist/index.html'), page('tokenlens.js'));
+writeFileSync(at('./dist/crystalclear.js'), code);
+writeFileSync(at('./dist/index.html'), page('crystalclear.js'));
 
 mkdirSync(at('./web/public/'), { recursive: true });
-writeFileSync(at('./web/public/tl.js'), code);
-writeFileSync(at('./web/public/demo.html'), page('/tl.js'));
+writeFileSync(at('./web/public/cc.js'), code);
+writeFileSync(at('./web/public/demo.html'), page('/cc.js'));
 console.log(`overlay built · dist/ + web/public/ · bookmarklet ${(href.length / 1024).toFixed(1)} KB`);
