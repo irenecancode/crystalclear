@@ -4,7 +4,7 @@
   "scripts": {
     "predev": "node ../build.mjs",
     "dev": "next dev",
-    "prebuild": "node ../build.mjs",
+    "prebuild": "node ../build.mjs && node --env-file-if-exists=.env.local scripts/migrate.mjs --if-configured",
     "build": "next build",
     "start": "next start",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
@@ -20,5 +20,8 @@
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
     "typescript": "5.8.3"
+  },
+  "engines": {
+    "node": ">=20.6"
   }
 }

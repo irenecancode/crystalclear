@@ -5,7 +5,8 @@ const g = globalThis as unknown as { __tlSql?: postgres.Sql };
 /** Lazily-created shared connection pool (survives dev hot reloads). */
 export function db() {
   if (!g.__tlSql) {
-    const url = process.env.DATABASE_URL;
+    // DATABASE_URL (Neon / local) or POSTGRES_URL (Supabase via the Vercel integration).
+    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
     // prepare:false keeps it compatible with Supabase/Neon transaction poolers.
     g.__tlSql = postgres(url, { max: 5, prepare: false, idle_timeout: 20 });

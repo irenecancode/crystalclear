@@ -1,9 +1,16 @@
-// Applies db/migrations/*.sql in order, once each. Usage: npm run db:migrate
+// Applies db/migrations/*.sql in order, once each.
+//   npm run db:migrate              fails if no database is configured
+//   node scripts/migrate.mjs --if-configured   (used by `npm run build`, e.g. on Vercel) skips instead
 import postgres from 'postgres';
 import { readdirSync, readFileSync } from 'node:fs';
 
-const url = process.env.DATABASE_URL;
-if (!url) { console.error('DATABASE_URL is not set (see .env.example)'); process.exit(1); }
+// Prefer a direct (unpooled) connection for schema changes when the host provides one.
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
+if (!url) {
+  if (process.argv.includes('--if-configured')) { console.log('migrate: no database configured, skipping'); process.exit(0); }
+  console.error('DATABASE_URL is not set (see .env.example)');
+  process.exit(1);
+}
 const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
 
 const dir = new URL('../db/migrations/', import.meta.url);
