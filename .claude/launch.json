@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "tokenlens", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "4477", "--directory", "dist"], "port": 4477 }
+  ]
+}

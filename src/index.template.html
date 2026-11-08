@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenLens</title>
+<style>
+  /* A tiny "design system" so the demo has tokens to match against. */
+  :root {
+    --color-bg: #f7f7f5;
+    --color-surface: #ffffff;
+    --color-ink: #17181c;
+    --color-muted: #6b6f78;
+    --color-border: #e4e4e0;
+    --color-blue-500: #3b82f6;
+    --color-blue-600: #2563eb;
+    --color-pink-500: #ec4899;
+    --primary: var(--color-blue-600);
+    --spacing: 0.25rem;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-xl: 1.25rem;
+    --text-3xl: 1.875rem;
+    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: calc(var(--spacing) * 12) calc(var(--spacing) * 4); }
+  h1 { font-size: var(--text-3xl); line-height: 1.2; margin: 0 0 calc(var(--spacing) * 3); letter-spacing: -0.01em; }
+  h2 { font-size: var(--text-xl); margin: 0 0 calc(var(--spacing) * 2); }
+  p { margin: 0 0 calc(var(--spacing) * 4); color: var(--color-muted); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 6); }
+  .install { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 3); align-items: center; }
+  .bookmarklet { display: inline-flex; align-items: center; gap: 8px; background: var(--color-ink); color: #fff; text-decoration: none; font-weight: 600; font-size: var(--text-sm); padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4); border-radius: var(--radius-md); cursor: grab; }
+  .btn { font: inherit; font-size: var(--text-sm); font-weight: 600; border: 0; border-radius: var(--radius-md); padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4); cursor: pointer; background: var(--primary); color: #fff; }
+  .btn.secondary { background: transparent; color: var(--color-ink); border: 1px solid var(--color-border); }
+  ol { margin: 0; padding-left: 20px; color: var(--color-muted); }
+  ol li { margin-bottom: calc(var(--spacing) * 2); }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; background: #efefec; padding: 1px 5px; border-radius: var(--radius-sm); }
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: calc(var(--spacing) * 4); }
+  .tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: calc(var(--spacing) * 5); box-shadow: var(--shadow-md); }
+  .tile h3 { margin: 0 0 calc(var(--spacing) * 1); font-size: var(--text-base); }
+  .tile p { font-size: var(--text-sm); margin-bottom: calc(var(--spacing) * 4); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--color-pink-500); margin-bottom: calc(var(--spacing) * 2); }
+  /* Deliberately "eyeballed" values — what TokenLens should flag. */
+  .btn.eyeballed { background: #3a7bf0; padding: 14px 18px; border-radius: 6px; font-size: 15px; }
+  .tile.eyeballed { padding: 22px; border-radius: 10px; }
+  .hint { font-size: var(--text-sm); color: var(--color-muted); margin-top: calc(var(--spacing) * 2); }
+  .warn { color: #b45309; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>TokenLens <span style="color:var(--color-muted);font-weight:500">prototype</span></h1>
+    <p>Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens. Click to leave a note, then copy every note as a compact spec your coding agent can act on, so you don't need screenshots.</p>
+
+    <section class="card">
+      <h2>1 · Install</h2>
+      <div class="install">
+        <a class="bookmarklet" href="__BOOKMARKLET__" title="Drag me to your bookmarks bar">◎ TokenLens</a>
+        <button class="btn secondary" id="try">Try it on this page</button>
+      </div>
+      <p class="hint">Drag the black button to your bookmarks bar (Chrome: show the bar with <code>⌘⇧B</code>). Then open your Vercel prototype and click the bookmark. Click it again to hide the panel.</p>
+      <p class="hint warn">If clicking the bookmark does nothing (some sites block it), open DevTools → Console on your site and paste the contents of <code>dist/tokenlens.js</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>2 · How to use</h2>
+      <ol>
+        <li><b>Hover</b>: the panel shows live values. <span style="color:#059669">✓</span> means the value matches a token (it names the token). <span style="color:#b45309">⚠</span> means it's off-token, and the panel shows the nearest token.</li>
+        <li><b>Click</b> to select. Press <code>↑</code> to select the parent and <code>Esc</code> to unselect. Press <code>Esc</code> again to pause inspect, so you can open menus or modals, then press it again to resume.</li>
+        <li>Type a note, then press <b>Add note</b> (<code>⌘↵</code>). A numbered pin appears on the element.</li>
+        <li>Press <b>Copy for agent</b> and paste into Claude Code or Cursor. Values are measured again at copy time.</li>
+        <li><b>Tokens</b> tab: see what was detected, or paste your own tokens if the site doesn't expose them as CSS variables.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>3 · Demo: spot the eyeballed values</h2>
+      <p>The left card uses the design tokens. The right card has values that "look right" but aren't tokens.</p>
+      <div class="demo">
+        <div class="tile">
+          <span class="tag">ON SYSTEM</span>
+          <h3>Weekly digest</h3>
+          <p>Uses --primary, spacing × 4/2.5, --radius-md and --text-sm.</p>
+          <button class="btn">Subscribe</button>
+        </div>
+        <div class="tile eyeballed">
+          <span class="tag">EYEBALLED</span>
+          <h3>Weekly digest</h3>
+          <p>#3a7bf0, 14px/18px padding, 6px radius, 15px text, 22px card padding.</p>
+          <button class="btn eyeballed">Subscribe</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    document.getElementById('try').addEventListener('click', () => {
+      const s = document.createElement('script');
+      s.src = 'tokenlens.js?' + Date.now();
+      document.body.appendChild(s);
+    });
+  </script>
+</body>
+</html>
