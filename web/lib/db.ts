@@ -14,11 +14,11 @@ export function db() {
   return g.__ccSql;
 }
 
-export type Project = { id: string; name: string; share_key: string; created_at: string };
+export type Project = { id: string; name: string; share_key: string; site_url: string | null; created_at: string };
 
 export async function projectByKey(key: string): Promise<Project | null> {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(key)) return null;
-  const [p] = await db()<Project[]>`select id, name, share_key, created_at from projects where share_key = ${key}`;
+  const [p] = await db()<Project[]>`select id, name, share_key, site_url, created_at from projects where share_key = ${key}`;
   return p ?? null;
 }
 

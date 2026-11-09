@@ -4,15 +4,33 @@ import { body, err, json, preflight, str } from '@/lib/http';
 
 export const OPTIONS = preflight;
 
-// POST /api/projects { name } -> { project }
+/** Accepts "my-app.vercel.app" or a full URL; returns a normalized http(s) URL or null. */
+function normalizeUrl(input: string): URL | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    if (!/^https?:$/.test(u.protocol) || (!u.hostname.includes('.') && u.hostname !== 'localhost')) return null;
+    u.hash = '';
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+/** "checkout-proto-abc123.vercel.app" -> "checkout-proto-abc123" */
+const nameFrom = (u: URL) => u.hostname.replace(/^www\./, '').replace(/\.(vercel\.app|netlify\.app|pages\.dev|github\.io)$/, '');
+
+// POST /api/projects { url, name? } -> { project }
 // No accounts yet: whoever holds the share_key can read and write the project's notes.
 export async function POST(req: Request) {
   const b = await body(req);
-  const name = str(b?.name, 120);
-  if (!name) return err('name is required');
+  const site = normalizeUrl(str(b?.url, 2000));
+  if (!site) return err('Paste a link to your prototype, like my-app.vercel.app');
+  const name = str(b?.name, 120) || nameFrom(site);
   const shareKey = randomBytes(16).toString('base64url');
   const [project] = await db()`
-    insert into projects (name, share_key) values (${name}, ${shareKey})
-    returning id, name, share_key, created_at`;
+    insert into projects (name, share_key, site_url) values (${name}, ${shareKey}, ${site.toString()})
+    returning id, name, share_key, site_url, created_at`;
   return json({ project }, 201);
 }

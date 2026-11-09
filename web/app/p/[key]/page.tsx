@@ -32,18 +32,26 @@ export default async function ProjectPage({ params }: { params: Promise<{ key: s
     <main>
       <p className="small"><a href="/">Crystal Clear</a></p>
       <h1>{project.name}</h1>
-      <p>{open} open · {notes.length - open} resolved · {byPage.size} page{byPage.size === 1 ? '' : 's'}</p>
+      <p>
+        {project.site_url && <><a href={project.site_url} target="_blank" rel="noreferrer">{project.site_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a> · </>}
+        {open} open · {notes.length - open} resolved · {byPage.size} page{byPage.size === 1 ? '' : 's'}
+      </p>
 
       <section className="card">
-        <h2>Add the overlay</h2>
-        <div className="row">
-          <Bookmarklet origin={origin} shareKey={project.share_key} label={`◎ ${project.name}`} />
-        </div>
-        <p className="small" style={{ marginTop: 12 }}>
-          Drag the pink button to your bookmarks bar, open your prototype, and click it. Notes left with it show up here and for everyone with this link.
-          Try it on the <a href="/demo.html">demo page</a> first.
-        </p>
-        <p className="small" style={{ marginBottom: 0 }}>Share this page with collaborators:</p>
+        <h2>Start commenting</h2>
+        <ol className="steps">
+          <li>
+            <span>Drag this button to your bookmarks bar <span className="muted">(press <code>⌘⇧B</code> if the bar is hidden)</span></span>
+            <div style={{ marginTop: 8 }}><Bookmarklet origin={origin} shareKey={project.share_key} label={`◎ ${project.name}`} /></div>
+          </li>
+          <li>
+            {project.site_url
+              ? <>Open <a href={project.site_url} target="_blank" rel="noreferrer">your prototype ↗</a></>
+              : <>Open your prototype</>}
+          </li>
+          <li>Click the bookmark, then click any element to leave a note</li>
+        </ol>
+        <p className="small" style={{ marginBottom: 0 }}>Share this page with collaborators. They use the same button:</p>
         <CopyField value={`${origin}/p/${project.share_key}`} />
       </section>
 

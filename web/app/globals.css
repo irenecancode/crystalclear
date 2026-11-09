@@ -1,25 +1,44 @@
+/* Light by default; dark follows the system unless the toggle picked a theme (data-theme on <html>). */
 :root {
   --bg: #f7f7f5;
   --surface: #ffffff;
   --ink: #17181c;
-  --muted: #6b6f78;
+  --muted: #5f636b;
   --border: #e4e4e0;
   --accent: #ff5ca8;
-  --ok: #059669;
+  --accent-ink: #c2185b;
+  --ok: #047857;
   --warn: #b45309;
   --radius: 12px;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f1114;
     --surface: #15171b;
     --ink: #e8eaed;
     --muted: #9aa0aa;
     --border: #2c3038;
+    --accent-ink: #ff8cc4;
     --ok: #34d399;
     --warn: #fbbf24;
+    color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0f1114;
+  --surface: #15171b;
+  --ink: #e8eaed;
+  --muted: #9aa0aa;
+  --border: #2c3038;
+  --accent-ink: #ff8cc4;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  color-scheme: dark;
+}
+.theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--border); padding: 6px 10px; font-size: 13px; font-weight: 500; }
+.steps { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 14px; }
+.steps li::marker { color: var(--muted); font-weight: 600; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 860px; margin: 0 auto; padding: 48px 16px 80px; }
