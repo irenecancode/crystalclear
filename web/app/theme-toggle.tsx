@@ -5,16 +5,14 @@ import { useEffect, useState } from 'react';
 type Theme = 'light' | 'dark';
 const KEY = 'crystalclear:site-theme';
 
-const systemTheme = (): Theme => (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
-/** Switches between light and dark; remembers the choice in this browser. */
+/** Light by default; switches to dark and remembers the choice in this browser. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }
-    setTheme(saved === 'light' || saved === 'dark' ? saved : systemTheme());
+    setTheme(saved === 'dark' ? 'dark' : 'light'); // light unless dark was picked
   }, []);
 
   if (!theme) return null;

@@ -1,4 +1,4 @@
-/* Light by default; dark follows the system unless the toggle picked a theme (data-theme on <html>). */
+/* Light by default; dark only when the toggle picked it (data-theme="dark" on <html>). */
 :root {
   --bg: #f7f7f5;
   --surface: #ffffff;
@@ -11,19 +11,6 @@
   --warn: #b45309;
   --radius: 12px;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f1114;
-    --surface: #15171b;
-    --ink: #e8eaed;
-    --muted: #9aa0aa;
-    --border: #2c3038;
-    --accent-ink: #ff8cc4;
-    --ok: #34d399;
-    --warn: #fbbf24;
-    color-scheme: dark;
-  }
 }
 :root[data-theme="dark"] {
   --bg: #0f1114;

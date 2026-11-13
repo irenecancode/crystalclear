@@ -472,15 +472,12 @@
   root.appendChild(host);
   if (store.get(LS_SIDE, 'right') === 'left') panel.classList.add('left');
 
-  // Panel theme: follows the system until the person picks one with the header toggle.
+  // Panel theme: light by default; the header toggle switches to dark and remembers it.
   const LS_THEME = 'crystalclear:theme';
   const layerEl = $('.layer');
-  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-  const panelTheme = () => { const t = store.get(LS_THEME, ''); return t === 'light' || t === 'dark' ? t : (darkQuery.matches ? 'dark' : 'light'); };
+  const panelTheme = () => (store.get(LS_THEME, '') === 'dark' ? 'dark' : 'light');
   const applyTheme = () => layerEl.classList.toggle('light', panelTheme() === 'light');
   applyTheme();
-  const onSchemeChange = () => { applyTheme(); render(); };
-  darkQuery.addEventListener('change', onSchemeChange);
 
   const state = {
     visible: true,
@@ -983,7 +980,7 @@
       else { state.hovered = null; state.locked = null; state.openNote = null; }
     },
     destroy() {
-      cancelAnimationFrame(raf); mo.disconnect(); darkQuery.removeEventListener('change', onSchemeChange); clearInterval(poll);
+      cancelAnimationFrame(raf); mo.disconnect(); clearInterval(poll);
       removeEventListener('pointermove', onMove, true);
       BLOCKED.forEach(t => removeEventListener(t, block, true));
       removeEventListener('keydown', onKey, true);
