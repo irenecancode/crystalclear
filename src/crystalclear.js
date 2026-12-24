@@ -679,7 +679,7 @@
         <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>Crystal Clear</span>
         <button data-act="inspect" title="Toggle inspect (Esc)">${state.inspecting ? 'Inspecting' : 'Paused'}</button>
         <button data-act="view">${state.view === 'tokens' ? '← Inspect' : 'Tokens'}</button>
-        <button class="ghost" data-act="theme" title="Switch to ${panelTheme() === 'dark' ? 'light' : 'dark'} mode">${panelTheme() === 'dark' ? '☀' : '☾'}</button>
+        <button class="ghost" data-act="theme" title="Switch to ${panelTheme() === 'dark' ? 'light' : 'dark'} mode">${panelTheme() === 'dark' ? '☾' : '☀'}</button>
         <button class="ghost" data-act="side" title="Move panel">⇆</button>
         <button class="ghost" data-act="close" title="Close (run the bookmarklet again to reopen)">✕</button>
       </header>

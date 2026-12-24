@@ -21,14 +21,16 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
-      aria-label={`Switch to ${next} mode`}
+      aria-label={`${theme === 'dark' ? 'Dark' : 'Light'} mode, switch to ${next}`}
+      title={`Switch to ${next} mode`}
       onClick={() => {
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem(KEY, next); } catch { /* storage blocked */ }
         setTheme(next);
       }}
     >
-      {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+      {/* Shows the current mode, not the one a click switches to. */}
+      {theme === 'dark' ? '☾ Dark' : '☀ Light'}
     </button>
   );
 }
