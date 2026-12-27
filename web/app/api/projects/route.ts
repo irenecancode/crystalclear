@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
+import { canView, viewUrl } from '@/lib/view';
 import { body, err, json, preflight, str } from '@/lib/http';
 
 export const OPTIONS = preflight;
@@ -32,5 +33,6 @@ export async function POST(req: Request) {
   const [project] = await db()`
     insert into projects (name, share_key, site_url) values (${name}, ${shareKey}, ${site.toString()})
     returning id, name, share_key, site_url, created_at`;
-  return json({ project }, 201);
+  // comment_url opens the prototype with the overlay already on it; null when the site needs manual setup.
+  return json({ project, comment_url: canView(site) ? viewUrl(shareKey) : null }, 201);
 }

@@ -13,7 +13,9 @@
 
   const doc = document;
   const root = doc.documentElement;
-  const PAGE = location.origin + location.pathname;
+  // In the viewer the address is ours, so notes are saved under the prototype's own address.
+  const pageUrl = () => (window.__CRYSTALCLEAR_CONFIG?.site || location.origin) + location.pathname;
+  let PAGE = pageUrl(); // updated on client-side navigation
   const LS_CUSTOM = 'crystalclear:custom-tokens';
   const LS_SIDE = 'crystalclear:side';
   const store = {
@@ -42,7 +44,7 @@
     const send = (method, data) => ({ method, body: JSON.stringify(data) });
     return {
       shared: true,
-      list: () => req(`/notes?page=${encodeURIComponent(PAGE)}`).then(d => { backendInfo.project = d.project?.name || ''; return d.notes; }),
+      list: () => req(`/notes?page=${encodeURIComponent(PAGE)}`).then(d => { backendInfo.pages = d.pages || []; return d.notes; }),
       add: n => req('/notes', send('POST', { ...n, page_url: PAGE, author_name: me.name })).then(d => d.note),
       update: (id, patch) => req(`/notes/${id}`, send('PATCH', patch)).then(d => d.note),
       remove: id => req(`/notes/${id}`, { method: 'DELETE' }),
@@ -51,9 +53,9 @@
   })();
 
   const localBackend = (() => {
-    const KEY = 'crystalclear:notes2:' + PAGE;
-    const all = () => store.get(KEY, []);
-    const save = list => store.set(KEY, list);
+    const storeKey = () => 'crystalclear:notes2:' + PAGE;
+    const all = () => store.get(storeKey(), []);
+    const save = list => store.set(storeKey(), list);
     const edit = (id, fn) => { const list = all(); const n = list.find(x => x.id === id); if (n) { fn(n); n.updated_at = new Date().toISOString(); save(list); } return n; };
     return {
       shared: false,
@@ -394,12 +396,33 @@
   .pbox.locked { outline: 2px solid #ff5ca8; }
   .label { background: #6ea8fe; color: #0b1220; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; font-size: 11px; }
   .label.locked { background: #ff5ca8; }
-  .pin { position: fixed; pointer-events: auto; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 11px 11px 11px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 11px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff; }
-  .panel { position: fixed; top: 12px; right: 12px; width: 360px; max-height: calc(100vh - 24px); overflow: auto; pointer-events: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
-  .panel.left { right: auto; left: 12px; }
+  .pbox.b { outline: 2px solid #7c3aed; } .label.b { background: #7c3aed; color: #fff; }
+  .hl { position: fixed; pointer-events: none; background: rgba(250,204,21,.35); border-bottom: 2px solid #eab308; } .hl.on { background: rgba(255,92,168,.3); border-color: #ff5ca8; }
+  .quote { margin-top: 8px; padding-left: 10px; border-left: 2px solid #ff5ca8; color: var(--muted); word-break: break-word; } .quote mark { background: rgba(255,92,168,.25); color: var(--fg); font-weight: 600; border-radius: 2px; }
+  .seg { display: inline-flex; background: var(--btn); border: 1px solid var(--btn-line); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 3px 10px; } .seg button[aria-pressed=true] { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  button.page { display: flex; width: 100%; gap: 8px; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--row); border-radius: 0; padding: 8px 0; } button.page:first-of-type { border-top: 0; margin-top: 2px; }
+  button.page:hover { background: transparent; } button.page:hover .nm { text-decoration: underline; }
+  .page .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ab { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 11px; }
+  .ab.b { background: #7c3aed; }
+  .abrow { margin-top: 8px; } .abrow .d { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.plain td.v, table.plain .m { font-family: inherit; font-size: 12px; white-space: normal; } table.plain .m { font-size: 11px; } table.plain td.k { width: 96px; }
+  .tips div + div { margin-top: 6px; } .tips b { color: var(--fg); }
+  table.cmp { table-layout: fixed; } table.cmp th { text-align: left; padding: 0 6px 4px 0; } table.cmp th:first-child { width: 88px; }
+  table.cmp td.v { white-space: normal; word-break: break-word; padding-right: 6px; } table.cmp td.k { width: 88px; }
+  .pin { position: fixed; pointer-events: auto; min-width: 22px; padding: 0 3px; height: 22px; margin: -11px 0 0 -11px; border-radius: 11px 11px 11px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 11px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; overflow: auto; pointer-events: auto; background: var(--bg); border-left: 1px solid var(--line); }
+  .panel.left { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--line); }
+  .panel.bottom { top: auto; left: 0; width: auto; height: 45vh; border: 0; border-top: 1px solid var(--line); }
+  .layer.side { position: absolute; }
+  .layer.side .panel { position: absolute; inset: 0; width: auto; height: auto; }
+  .launcher { position: fixed; right: 16px; bottom: 16px; pointer-events: auto; background: #18181b; border-color: #18181b; color: #fff; font: 600 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; border-radius: 999px; padding: 8px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .launcher:hover { background: #3f3f46; }
+  [hidden] { display: none !important; }
   header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
   .brand { font-weight: 700; flex: 1; white-space: nowrap; min-width: 0; display: flex; align-items: center; gap: 6px; }
-  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--off-dot); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--off-dot); }
   .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
   button { font: inherit; color: var(--fg); background: var(--btn); border: 1px solid var(--btn-line); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
   button:hover { background: var(--line); }
@@ -434,6 +457,7 @@
   .note .body { flex: 1; min-width: 0; }
   .note .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tok { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; padding: 2px 0; }
+  .plain .tok { font-family: inherit; font-size: 12px; }
   .tok .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok .val { color: var(--muted); }
   h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
@@ -452,6 +476,7 @@
   input.name { width: 100%; font: inherit; color: var(--fg); background: var(--input); border: 1px solid #ff5ca8; border-radius: 8px; padding: 7px 8px; margin-top: 10px; }
   input.name:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
   .mode.on { color: var(--ok); font-weight: 600; }
+  .btnlink { color: var(--blue); padding: 4px 8px; }
   button.link { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; }
   button:disabled { opacity: .5; cursor: default; }
   kbd { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; background: var(--btn); border: 1px solid var(--btn-line); border-radius: 4px; padding: 0 4px; }
@@ -463,27 +488,69 @@
   sr.innerHTML = `<style>${STYLE}</style>
     <div class="layer">
       <div class="mbox"></div><div class="pbox"></div><div class="label"></div>
-      <div class="pins"></div>
+      <div class="pbox b"></div><div class="label b"></div>
+      <div class="hls"></div><div class="pins"></div>
       <aside class="panel"></aside>
       <div class="toast"></div>
-    </div>`;
+    </div>
+    <button class="launcher" hidden>◎ Comments</button>`;
   const $ = s => sr.querySelector(s);
-  const mbox = $('.mbox'), pbox = $('.pbox'), label = $('.label'), pinsEl = $('.pins'), panel = $('.panel'), toastEl = $('.toast');
+
+  // In the viewer the prototype runs in a frame and the panel lives beside it, in the outer page.
+  const shell = CFG?.shell ? window.parent : null;
+  let sideLayer = null;
+  if (shell) {
+    const sideHost = shell.document.createElement('crystalclear-panel');
+    sideHost.attachShadow({ mode: 'open' }).innerHTML = `<style>${STYLE}</style><div class="layer side"></div>`;
+    sideLayer = sideHost.shadowRoot.querySelector('.layer');
+    sideLayer.appendChild($('.panel'));
+    shell.document.getElementById('cc-side').replaceChildren(sideHost);
+  }
+  const hlsEl = $('.hls'), pboxB = $('.pbox.b'), labelB = $('.label.b');
+  const mbox = $('.mbox'), pbox = $('.pbox'), label = $('.label'), pinsEl = $('.pins'), panel = (sideLayer || sr).querySelector('.panel'), toastEl = $('.toast'), launcher = $('.launcher');
+  launcher.addEventListener('click', () => api.toggle());
   root.appendChild(host);
-  if (store.get(LS_SIDE, 'right') === 'left') panel.classList.add('left');
+
+  // The page and the panel sit side by side: the page gets narrower instead of being covered.
+  function layout() {
+    const left = store.get(LS_SIDE, 'right') === 'left';
+    if (shell) {
+      shell.document.body.classList.toggle('left', left);
+      shell.document.body.classList.toggle('no-side', !state.visible);
+      panel.classList.toggle('left', left);
+      return;
+    }
+    const narrow = innerWidth < 760; // phones: dock along the bottom
+    panel.classList.toggle('bottom', narrow);
+    panel.classList.toggle('left', left && !narrow);
+    const edge = !state.visible ? '' : narrow ? 'margin-bottom' : left ? 'margin-left' : 'margin-right';
+    for (const m of ['margin-left', 'margin-right', 'margin-bottom']) {
+      if (m === edge) root.style.setProperty(m, narrow ? '45vh' : '360px', 'important'); else root.style.removeProperty(m);
+    }
+  }
 
   // Panel theme: light by default; the header toggle switches to dark and remembers it.
   const LS_THEME = 'crystalclear:theme';
   const layerEl = $('.layer');
   const panelTheme = () => (store.get(LS_THEME, '') === 'dark' ? 'dark' : 'light');
-  const applyTheme = () => layerEl.classList.toggle('light', panelTheme() === 'light');
+  const applyTheme = () => [layerEl, sideLayer].forEach(l => l?.classList.toggle('light', panelTheme() === 'light'));
   applyTheme();
+
+  // Comment mode: clicks select things. Browse mode: the page works as usual. Remembered for this tab,
+  // so moving to another page doesn't switch modes.
+  const MODE_KEY = 'crystalclear:mode';
+  const savedMode = () => { try { return sessionStorage.getItem(MODE_KEY); } catch { return null; } };
 
   const state = {
     visible: true,
-    inspecting: true,
+    inspecting: savedMode() !== 'browse',
     hovered: null,
-    locked: null,
+    locked: null,       // the selected element (A when comparing)
+    compare: null,      // B, the element it is compared with
+    quote: null,        // highlighted words inside the selected element: { text, before, after }
+    range: null,        // where those words are on the page
+    tech: store.get('crystalclear:tech', false), // show code names instead of everyday words
+    picking: false,     // choosing B: hovering previews the comparison
     openNote: null,     // id of the note whose thread is open
     view: 'inspect',    // 'inspect' | 'tokens'
     notes: [],
@@ -494,28 +561,93 @@
     pasteDraft: null,
     busy: false,
   };
-  const noteEls = new Map(); // note id -> element
+  const noteEls = new Map();  // note id -> element (A)
+  const noteElsB = new Map(); // note id -> second element, for comparison notes
 
+  function findEl({ selector, element_text: text }) {
+    let el = null;
+    try { el = doc.querySelector(selector); } catch { /* bad selector */ }
+    if (el && text && textOf(el) !== text) {
+      try { el = [...doc.querySelectorAll(selector)].find(e => textOf(e) === text) || el; } catch { /* ignore */ }
+    }
+    return el;
+  }
   function resolveNotes() {
+    const keep = (map, id, target) => {
+      if (map.get(id)?.isConnected) return;
+      const el = findEl(target);
+      if (el) map.set(id, el); else map.delete(id);
+    };
     for (const note of state.notes) {
-      if (noteEls.get(note.id)?.isConnected) continue;
-      let el = null;
-      try { el = doc.querySelector(note.selector); } catch { /* bad selector */ }
-      if (el && note.element_text && textOf(el) !== note.element_text) {
-        try { el = [...doc.querySelectorAll(note.selector)].find(e => textOf(e) === note.element_text) || el; } catch { /* ignore */ }
+      keep(noteEls, note.id, note);
+      if (note.compare) keep(noteElsB, note.id, note.compare);
+      if (note.quote && !liveRange(noteRanges.get(note.id))) {
+        const r = findQuote(noteEls.get(note.id), note.quote);
+        if (r) noteRanges.set(note.id, r); else noteRanges.delete(note.id);
       }
-      if (el) noteEls.set(note.id, el); else noteEls.delete(note.id);
     }
   }
+  /* Highlighted text. It is stored with a few characters either side, so it can be found again. */
+  const noteRanges = new Map(); // note id -> Range
+  const liveRange = r => !!r && !r.collapsed && r.startContainer.isConnected;
+  function rangeAt(el, start, end) {
+    const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = doc.createRange();
+    let pos = 0, begun = false;
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const next = pos + t.data.length;
+      if (!begun && start < next) { r.setStart(t, start - pos); begun = true; }
+      if (begun && end <= next) { r.setEnd(t, end - pos); return r; }
+      pos = next;
+    }
+    return null;
+  }
+  function findQuote(el, q) {
+    if (!el) return null;
+    const full = el.textContent;
+    let i = full.indexOf(q.before + q.text + q.after);
+    if (i < 0 && q.before.trim()) i = full.indexOf(q.before + q.text);
+    if (i >= 0) i += q.before.length; else if (q.after.trim()) i = full.indexOf(q.text + q.after);
+    return i < 0 ? null : rangeAt(el, i, i + q.text.length);
+  }
+  function quoteFrom(range) {
+    const node = range.commonAncestorContainer, el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || host.contains(el)) return null;
+    const lead = doc.createRange();
+    lead.setStart(el, 0); lead.setEnd(range.startContainer, range.startOffset);
+    const raw = range.toString(), full = el.textContent;
+    const text = raw.trim().slice(0, 500);
+    if (!text) return null;
+    const start = lead.toString().length + raw.indexOf(raw.trim());
+    return { el, range: rangeAt(el, start, start + text.length), quote: { text, before: full.slice(Math.max(0, start - 30), start), after: full.slice(start + text.length, start + text.length + 30) } };
+  }
+  // The word under the pointer. Also works on links and buttons, where text can't be dragged over.
+  function wordAt(x, y) {
+    const p = doc.caretPositionFromPoint?.(x, y), c = p ? null : doc.caretRangeFromPoint?.(x, y);
+    const node = p ? p.offsetNode : c?.startContainer;
+    let a = p ? p.offset : c?.startOffset, b = a;
+    if (node?.nodeType !== 3) return null;
+    const isWord = ch => !!ch && /[\p{L}\p{N}'’_-]/u.test(ch);
+    while (isWord(node.data[a - 1])) a--;
+    while (isWord(node.data[b])) b++;
+    if (a === b) return null;
+    const r = doc.createRange(); r.setStart(node, a); r.setEnd(node, b);
+    return r;
+  }
+  const quoteHtml = q => `<div class="quote">${q.before.trim() ? '…' : ''}${esc(q.before)}<mark>${esc(q.text)}</mark>${esc(q.after)}${q.after.trim() ? '…' : ''}</div>`;
+
+  const textGone = n => !!n.quote && !!noteEls.get(n.id)?.isConnected && !liveRange(noteRanges.get(n.id));
+  const missing = n => textGone(n) || !noteEls.get(n.id)?.isConnected || (!!n.compare && !noteElsB.get(n.id)?.isConnected);
 
   // Pull notes from the backend; only re-render when something changed.
   let lastSig = '';
   async function refresh(force) {
+    const page = PAGE;
     try {
       const notes = await backend.list();
+      if (page !== PAGE) return; // navigated while loading
       const hadError = !!backendInfo.error;
       backendInfo.error = '';
-      const sig = JSON.stringify(notes);
+      const sig = JSON.stringify([notes, backendInfo.pages]);
       if (!force && !hadError && sig === lastSig) return;
       lastSig = sig;
       state.notes = notes;
@@ -523,16 +655,43 @@
       resolveNotes();
       render();
     } catch (e) {
-      const msg = `Can't reach the notes server (${e.message}).`;
+      const msg = `Can't load comments (${e.message}). Trying again.`;
       if (backendInfo.error !== msg) { backendInfo.error = msg; render(); }
     }
   }
   function upsert(note) {
-    if (!note) return;
+    if (!note || note.page_url !== PAGE) return; // navigated while saving
     const i = state.notes.findIndex(n => n.id === note.id);
     if (i >= 0) state.notes[i] = note; else state.notes.push(note);
     lastSig = '';
     resolveNotes();
+  }
+
+  // A crosshair over the whole page shows that a click will comment, not press things.
+  const cursorSheet = new CSSStyleSheet();
+  cursorSheet.replaceSync('*, *::before, *::after { cursor: crosshair !important; }');
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, cursorSheet];
+  const syncCursor = () => { cursorSheet.disabled = !state.visible || !state.inspecting; };
+
+  function setMode(commenting) {
+    state.inspecting = commenting;
+    if (!commenting) Object.assign(state, { hovered: null, picking: false, ...(state.openNote ? {} : { locked: null, compare: null, quote: null, range: null }) });
+    try { sessionStorage.setItem(MODE_KEY, commenting ? 'comment' : 'browse'); } catch { /* storage blocked */ }
+    syncCursor();
+    render();
+  }
+
+  // Follow a link without leaving comment mode.
+  let letThrough = false;
+  const linkOf = el => { const a = el?.closest?.('a[href]'); return a && /^https?:$/.test(a.protocol) ? a : null; };
+  const okToLeave = () => !(state.draft.trim() || state.replyDraft.trim()) || confirm('Leave this page without posting your comment?');
+  function follow() {
+    const a = linkOf(state.locked);
+    if (!a || !okToLeave()) return;
+    state.locked = null; state.draft = '';
+    render();
+    letThrough = true;
+    try { a.click(); } finally { letThrough = false; }
   }
 
   let toastTimer;
@@ -543,7 +702,18 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
+  // Single-page apps change the URL without reloading: switch to the new page's notes.
+  function onPageChange() {
+    PAGE = pageUrl();
+    Object.assign(state, { notes: [], hovered: null, locked: null, compare: null, quote: null, range: null, picking: false, openNote: null, draft: '', replyDraft: '' });
+    noteEls.clear(); noteRanges.clear(); noteElsB.clear(); lastSig = '';
+    render();
+    refresh(true);
+  }
+
   const current = () => state.locked || state.hovered;
+  const comparing = () => !!state.locked && (state.picking || !!state.compare);
+  const elementB = () => state.compare || (state.picking ? state.hovered : null);
   const numberOf = n => state.notes.indexOf(n) + 1;
   const ago = d => {
     const s = (Date.now() - new Date(d).getTime()) / 1000;
@@ -559,6 +729,66 @@
     const parts = [`${c('color')} colors`, `${c('spacing') + (T.unit ? 1 : 0)} spacing`, `${c('radius')} radius`, `${c('fontSize')} type`, `${c('font')} fonts`, `${c('shadow')} shadows`];
     return `${T.all.length} tokens · ` + parts.join(' · ');
   }
+
+  /* ------------------------------------------------------------------ everyday words
+   * The panel is for everyone, so it avoids code terms. The technical names are still one click away
+   * ("Show code details"), and the text copied for AI tools always uses them. */
+  const LABEL = {
+    color: 'Text color', background: 'Background', border: 'Outline', radius: 'Corner roundness', padding: 'Space inside', margin: 'Space around',
+    gap: 'Space between items', 'font-size': 'Text size', font: 'Font', 'weight / leading': 'Text style', shadow: 'Shadow', height: 'Height',
+  };
+  const NOUN = { color: 'colors', background: 'colors', border: 'colors', font: 'fonts', shadow: 'shadows' };
+  const labelOf = prop => LABEL[prop] || LABEL[prop.replace(/ \d+$/, '')] || prop;
+
+  function kindOf(el) {
+    const t = el.tagName.toLowerCase();
+    if (t === 'button' || el.getAttribute('role') === 'button') return 'Button';
+    if (t === 'a') return 'Link';
+    if (/^h[1-6]$/.test(t)) return 'Heading';
+    if (/^(img|picture)$/.test(t)) return 'Image';
+    if (t === 'svg' || el.closest('svg')) return 'Icon';
+    if (t === 'video') return 'Video';
+    if (/^(input|textarea|select)$/.test(t)) return 'Form field';
+    if (t === 'nav') return 'Menu';
+    return hasText(el) ? 'Text' : 'Group';
+  }
+
+  function plainValue(prop, value) {
+    if (value === 'none') return 'none';
+    if (/^(padding|margin)/.test(prop)) {
+      const v = value.split(' ');
+      if (v.length === 1) return `${v[0]} on every side`;
+      if (v.length === 2) return `${v[0]} top and bottom, ${v[1]} left and right`;
+      return v.map((x, i) => (x === '0' ? '' : `${x} ${['above', 'right', 'below', 'left'][i]}`)).filter(Boolean).join(', ');
+    }
+    if (prop.startsWith('radius')) return value === 'full' ? 'fully round' : value.includes(' ') ? `${value} (varies by corner)` : value;
+    if (prop.startsWith('weight')) {
+      const [w, lead] = value.split(' / '), n = +w;
+      const name = n < 350 ? 'Light' : n < 450 ? 'Regular' : n < 550 ? 'Medium' : n < 650 ? 'Semi-bold' : n < 750 ? 'Bold' : 'Extra bold';
+      return lead && lead !== 'normal' ? `${name}, lines ${Math.round(parseFloat(lead))}px apart` : name;
+    }
+    if (prop.startsWith('shadow')) return 'has a shadow';
+    return value;
+  }
+
+  // Compared with the styles the site reuses. No verdict when the site doesn't define any.
+  function verdict(f) {
+    if (f.status === 'info' || /no [\w -]*tokens found/.test(f.match || '') || f.value === 'full') return { status: 'info', text: '' };
+    if (f.status === 'ok') return { status: 'ok', text: 'one of the site’s styles' };
+    // A "closest" color is only worth naming when it looks similar.
+    const far = f.nearSwatch && colorDist(toRGBA(f.swatch), toRGBA(f.nearSwatch)) > 40;
+    const closest = far ? '' : /= (-?[\d.]+px)/.exec(f.match || '')?.[1] || /(#[0-9a-f]{3,8})\b[^#]*$/i.exec(f.match || '')?.[1];
+    return { status: 'off', near: far ? '' : f.nearSwatch, text: `not one of the site’s ${NOUN[f.prop] || 'sizes'}${closest ? `, closest is ${closest}` : ''}` };
+  }
+  const swatch = c => (c ? `<span class="sw" style="background:${c}"></span>` : '');
+  function plainRows(F) {
+    return F.map(f => {
+      const v = verdict(f);
+      return `<tr class="${v.status}"><td class="k">${esc(labelOf(f.prop))}</td><td class="v">${swatch(f.swatch)}${esc(plainValue(f.prop, f.value))}${v.text ? `<span class="m">${esc(v.text)}${v.near ? ` ${swatch(v.near)}` : ''}</span>` : ''}</td></tr>`;
+    }).join('');
+  }
+  const styleName = name => (state.tech ? name : name.replace(/^--/, '').replace(/-/g, ' '));
+  const techToggle = () => `<button class="link small" data-act="tech" style="margin-top:8px">${state.tech ? 'Hide' : 'Show'} code details</button>`;
 
   function findingRows(F) {
     return F.map(f => `<tr class="${f.status}"><td class="k">${esc(f.prop)}</td><td class="v">${f.swatch ? `<span class="sw" style="background:${f.swatch}"></span>` : ''}${esc(f.value)}${f.match ? `<span class="m">${f.nearSwatch ? `<span class="sw" style="background:${f.nearSwatch}"></span>` : ''}${esc(f.match)}</span>` : ''}</td></tr>`).join('');
@@ -581,51 +811,132 @@
   }
 
   function renderThread(n) {
-    const found = !!noteEls.get(n.id);
+    const found = !missing(n);
     return `<section class="thread">
       <div class="row between">
-        <span class="row"><span class="npin ${n.status}">${numberOf(n)}</span>${who(n.author_name, n.author_kind)}<span class="muted small">${ago(n.created_at)}${n.status === 'resolved' ? ' · resolved' : ''}</span></span>
-        <button class="ghost" data-act="close-thread" title="Close thread (Esc)">✕</button>
+        <span class="row"><span class="npin ${n.status}">${numberOf(n)}</span>${who(n.author_name, n.author_kind)}<span class="muted small">${ago(n.created_at)}${n.status === 'resolved' ? ' · done' : ''}</span></span>
+        <button class="ghost" data-act="close-thread" title="Close (Esc)">✕</button>
       </div>
       <div class="nbody">${n.body ? esc(n.body) : '<span class="muted">(no comment)</span>'}</div>
       ${n.replies.map(r => `<div class="reply"><div class="row">${who(r.author_name, r.author_kind)}<span class="muted small">${ago(r.created_at)}</span></div><div>${esc(r.body)}</div></div>`).join('')}
-      ${nameField()}
       <textarea data-field="reply" placeholder="Reply…">${esc(state.replyDraft)}</textarea>
+      ${nameField()}
       <div class="row between" style="margin-top:8px">
-        <span class="row"><button data-act="status">${n.status === 'open' ? '✓ Resolve' : 'Reopen'}</button>${n.mine ? `<button class="ghost" data-act="del" data-id="${n.id}">Delete</button>` : ''}</span>
+        <span class="row"><button data-act="status">${n.status === 'open' ? '✓ Mark as done' : 'Reopen'}</button>${n.mine ? `<button class="ghost" data-act="del" data-id="${n.id}">Delete</button>` : ''}</span>
         <button class="primary" data-act="reply" ${state.busy ? 'disabled' : ''}>Reply</button>
       </div>
-      ${found ? '' : `<div class="small" style="color:var(--warn);margin-top:10px">This element isn't on the page anymore. Values from when the note was made:</div>
-        <div class="spec">${n.spec.map(s => `<div>${esc(s)}</div>`).join('')}</div>`}
+      ${n.quote ? quoteHtml(n.quote) : ''}
+      ${found ? '' : textGone(n) ? '<div class="small" style="color:var(--warn);margin-top:10px">This text has changed since the comment was made, so it may already be fixed.</div>' : `<div class="small" style="color:var(--warn);margin-top:10px">${n.compare ? 'One of these parts isn’t' : 'This part isn’t'} on the page anymore.</div>
+        ${state.tech ? `<div class="spec">${n.spec.map(s => `<div>${esc(s)}</div>`).join('')}</div>` : ''}${techToggle()}`}
     </section>`;
+  }
+
+  // Line up two elements' measured values, property by property.
+  function diff(a, b) {
+    const index = el => {
+      const map = new Map();
+      for (const f of analyze(el)) { let k = f.prop, i = 2; while (map.has(k)) k = `${f.prop} ${i++}`; map.set(k, f); }
+      map.set('height', { prop: 'height', value: px(Math.round(el.getBoundingClientRect().height)), status: 'info', match: '' });
+      return map;
+    };
+    const A = index(a), B = index(b), none = { value: 'none', status: 'info', match: '' };
+    const rows = [...new Set([...A.keys(), ...B.keys()])].map(prop => ({ prop, a: A.get(prop) || none, b: B.get(prop) || none }));
+    return { different: rows.filter(r => r.a.value !== r.b.value), same: rows.filter(r => r.a.value === r.b.value) };
+  }
+
+  // The 4px-grid fallback is noise when two values are already next to each other.
+  const matchNote = f => (/no [\w -]*tokens found/.test(f.match || '') ? '' : f.match);
+
+  function renderCompare(open) {
+    const a = state.locked, b = elementB();
+    const who2 = (letter, el) => `<div class="row abrow"><span class="ab ${letter === 'B' ? 'b' : ''}">${letter}</span>
+      <span class="d">${el ? `<b>${kindOf(el)}</b> <span class="muted">${esc(textOf(el).slice(0, 40))}</span>` : '<span class="muted">Click something else on the page</span>'}</span>
+      ${!open && el && (letter === 'A' || state.compare) ? `<button class="ghost" data-act="parent${letter === 'B' ? '-b' : ''}" title="Select the bigger area around this">Select bigger</button>` : ''}</div>`;
+    const cell = (f, prop, other) => {
+      const v = state.tech ? { status: f.status, text: matchNote(f) } : verdict(f);
+      let value = state.tech ? f.value : plainValue(prop, f.value);
+      if (!state.tech && prop === 'shadow' && other && f.value !== 'none' && other.value !== 'none') value = 'a different shadow';
+      return `<td class="v ${v.status}">${swatch(f.swatch)}${esc(value)}${v.text ? `<span class="m">${esc(v.text)}</span>` : ''}</td>`;
+    };
+    const name = prop => (state.tech ? prop : labelOf(prop));
+    let html = `<section>
+      <div class="row between"><b>${state.compare ? 'Comparing two things' : 'Compare with…'}</b>
+        ${open ? '' : `<span class="row">${state.compare ? '<button class="ghost" data-act="swap">Swap</button>' : ''}<button class="ghost" data-act="stop-compare">${state.compare ? 'Stop comparing' : 'Cancel'}</button></span>`}</div>
+      ${who2('A', a)}${who2('B', b)}`;
+    if (b) {
+      const { different, same } = diff(a, b);
+      html += different.length
+        ? `<table class="cmp ${state.tech ? '' : 'plain'}"><thead><tr><th class="muted small">${different.length} different</th><th><span class="ab">A</span></th><th><span class="ab b">B</span></th></tr></thead><tbody>${different.map(r => `<tr><td class="k">${esc(name(r.prop))}</td>${cell(r.a, r.prop)}${cell(r.b, r.prop, r.a)}</tr>`).join('')}</tbody></table>`
+        : '<div style="margin-top:10px;color:var(--ok);font-weight:600">✓ These two look the same</div>';
+      if (same.length) html += `<div class="muted small" style="margin-top:8px"><b>Same:</b> ${state.tech ? same.map(r => `${esc(r.prop)} ${esc(r.a.value)}`).join(' · ') : esc(same.map(r => labelOf(r.prop).toLowerCase()).join(', '))}</div>`;
+      html += techToggle();
+    }
+    if (state.compare && !open) html += `<textarea data-field="draft" placeholder="Say what should change, like “make B match A”">${esc(state.draft)}</textarea>${nameField()}
+      <div class="row between" style="margin-top:8px"><button data-act="copy-one" title="Copies the exact differences to paste into your AI coding tool">Copy for AI</button><button class="primary" data-act="add" ${state.busy ? 'disabled' : ''}>Comment</button></div>`;
+    return html + '</section>';
+  }
+
+  // "/project-patagonia.html" -> "Project patagonia"
+  function pageName(path) {
+    let last = path.split('/').filter(Boolean).pop() || '';
+    try { last = decodeURIComponent(last); } catch { /* keep it as is */ }
+    last = last.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').trim();
+    return !last || last === 'index' ? 'Home' : last[0].toUpperCase() + last.slice(1);
+  }
+  // Only where the panel comes along: with the bookmark, a new page would open without it.
+  function otherPages() {
+    if (!CFG?.embed) return [];
+    const here = new URL(PAGE);
+    return (backendInfo.pages || []).flatMap(p => {
+      let u; try { u = new URL(p.page_url); } catch { return []; }
+      return u.origin === here.origin && u.pathname !== here.pathname ? [{ url: u.pathname, path: u.pathname, name: pageName(u.pathname), open: p.open }] : [];
+    });
   }
 
   function renderInspect() {
     const el = current();
     const open = state.openNote ? state.notes.find(n => n.id === state.openNote) : null;
     let html = open ? renderThread(open) : '';
-    if (!el) {
-      if (!open) html += `<section><div class="muted">${state.inspecting
-        ? 'Hover any element to see its live styles matched against this site\'s tokens. <b style="color:var(--fg)">Click</b> to select and leave a note.'
-        : 'Inspect is off, so the page works normally (open menus, modals, etc.). Turn it back on to select.'}</div>
-        <div class="muted small" style="margin-top:6px"><kbd>Esc</kbd> unselect / pause · <kbd>↑</kbd> parent when selected</div></section>`;
+    if (state.quote && el) {
+      if (!open) html += `<section>
+        <div class="row between"><b>Highlighted text</b><button class="ghost" data-act="unlock">Cancel</button></div>
+        ${quoteHtml(state.quote)}
+        <textarea data-field="draft" placeholder="Say what should change, like “typo, should be …”">${esc(state.draft)}</textarea>${nameField()}
+        <div class="row between" style="margin-top:8px"><button data-act="copy-one" title="Copies this to paste into your AI coding tool">Copy for AI</button><button class="primary" data-act="add" ${state.busy ? 'disabled' : ''}>Comment</button></div>
+      </section>`;
+    } else if (comparing()) {
+      html += renderCompare(open);
+    } else if (!el) {
+      if (!open) html += `<section class="tips muted">${state.inspecting
+        ? `<div><b>Click</b> anything on the page to comment on it.</div>
+          <div><b>Double-click a word</b> to point out a typo.</div>
+          <div><b>Shift-click</b> a second thing to compare the two.</div>
+          <div class="small">Want to move around the site? Switch to <b>Browse</b> above, or press <kbd>Esc</kbd>.</div>`
+        : '<div><b>You’re browsing.</b> Links, menus and buttons work as usual.</div><div>Found something? Switch to <b>Comment</b> above.</div>'}</section>`;
     } else {
       const F = analyze(el);
-      const off = F.filter(f => f.status === 'off').length, ok = F.filter(f => f.status === 'ok').length;
-      const comp = componentOf(el);
+      const V = F.map(verdict), count = s => V.filter(v => v.status === s).length;
+      const off = count('off'), ok = count('ok');
       const r = el.getBoundingClientRect();
-      const cls = classesOf(el);
-      const heading = open ? 'Element, live values' : state.locked ? 'Selected' : 'Hovering · click to select';
+      const heading = open ? 'How it looks now' : state.locked ? 'Selected' : 'Click to comment on this';
+      let code = '';
+      if (state.tech) {
+        const comp = componentOf(el), cls = classesOf(el);
+        code = `<div class="sel" style="margin-top:8px">${esc(selectorFor(el))}</div>
+          <div class="muted small" style="margin-top:2px">${Math.round(r.width)}×${Math.round(r.height)}${comp.name ? ` · &lt;${esc(comp.name)}&gt;` : ''}${comp.source ? ` · ${esc(comp.source)}` : ''}</div>
+          ${cls ? `<div class="chips">${cls.split(' ').slice(0, 14).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}`;
+      }
       html += `<section>
         <div class="row between"><span class="muted small">${heading}</span>
-          ${state.locked && !open ? '<span class="row"><button class="ghost" data-act="parent" title="Select parent (↑)">↑ Parent</button><button class="ghost" data-act="unlock">Unselect</button></span>' : ''}</div>
-        <div class="sel" style="margin-top:4px">${esc(selectorFor(el))}</div>
-        <div class="muted small" style="margin-top:2px">${Math.round(r.width)}×${Math.round(r.height)}${textOf(el) ? ` · “${esc(textOf(el).slice(0, 40))}”` : ''}${comp.name ? ` · &lt;${esc(comp.name)}&gt;` : ''}${comp.source ? ` · ${esc(comp.source)}` : ''}</div>
-        ${cls ? `<div class="chips">${cls.split(' ').slice(0, 14).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}
-        <table>${findingRows(F)}</table>
-        <div class="summary">${ok ? `<b class="ok">${ok} on-token</b>` : ''}${ok && off ? ' · ' : ''}${off ? `<b class="off">${off} off-token</b>` : ''}${!ok && !off ? '<span class="muted">nothing to match</span>' : ''}</div>
-        ${state.locked && !open ? `${nameField()}<textarea data-field="draft" placeholder="What should change? e.g. “padding feels cramped — use spacing×4”">${esc(state.draft)}</textarea>
-        <div class="row between" style="margin-top:8px"><button data-act="copy-one">Copy this element</button><button class="primary" data-act="add" ${state.busy ? 'disabled' : ''}>Add note</button></div>` : ''}
+          ${state.locked && !open ? '<span class="row"><button class="ghost" data-act="parent" title="Select the bigger area around this (↑)">Select bigger</button><button class="ghost" data-act="unlock">Cancel</button></span>' : ''}</div>
+        <div style="margin-top:4px"><b>${kindOf(el)}</b> <span class="muted">${esc(textOf(el).slice(0, 60))}</span></div>
+        ${state.locked && !open && linkOf(el) ? '<div class="row between small" style="margin-top:6px"><span class="muted">This is a link.</span><button data-act="follow">Go to that page →</button></div>' : ''}
+        ${state.locked && !open ? `<textarea data-field="draft" placeholder="Say what should change, like “this feels cramped”">${esc(state.draft)}</textarea>${nameField()}
+        <div class="row between" style="margin-top:8px"><span class="row"><button data-act="compare" title="Or Shift-click something else">Compare…</button><button class="ghost" data-act="copy-one" title="Copies this to paste into your AI coding tool">Copy for AI</button></span><button class="primary" data-act="add" ${state.busy ? 'disabled' : ''}>Comment</button></div>` : ''}
+        ${code}
+        <table class="${state.tech ? '' : 'plain'}">${state.tech ? findingRows(F) : plainRows(F)}</table>
+        ${ok || off ? `<div class="summary">${ok ? `<b class="ok">${ok} match${ok === 1 ? 'es' : ''} the site’s styles</b>` : ''}${ok && off ? ' · ' : ''}${off ? `<b class="off">${off} ${off === 1 ? 'doesn’t' : 'don’t'}${ok ? '' : ' match the site’s styles'}</b>` : ''}</div>` : ''}
+        ${techToggle()}
       </section>`;
     }
 
@@ -633,60 +944,65 @@
     const resolved = state.notes.filter(n => n.status !== 'open');
     const row = n => `
       <div class="note ${n.status} ${n.id === state.openNote ? 'active' : ''}" data-note="${n.id}"><span class="n">${numberOf(n)}</span><span class="body">
-        <div class="t">${esc(n.body || '(no comment)')}</div>
-        <div class="muted small t">${esc(n.author_name)} · ${ago(n.created_at)}${n.replies.length ? ` · 💬 ${n.replies.length}` : ''}${n.off_count ? ` · <span style="color:var(--warn)">⚠ ${n.off_count}</span>` : ''}${noteEls.get(n.id) ? '' : ' · <span style="color:var(--warn)">not on page</span>'}</div>
+        <div class="t">${n.quote ? `<b>“${esc(n.quote.text.slice(0, 40))}”</b> ` : ''}${esc(n.body || (n.quote ? '' : '(no comment)'))}</div>
+        <div class="muted small t">${esc(n.author_name)} · ${ago(n.created_at)}${n.replies.length ? ` · 💬 ${n.replies.length}` : ''}${n.compare ? ' · compares two things' : ''}${!missing(n) ? '' : ` · <span style="color:var(--warn)">${textGone(n) ? 'text changed' : 'not on this page anymore'}</span>`}</div>
       </span></div>`;
+    const elsewhere = otherPages();
     html += `<section>
-      <div class="row between"><b>Notes (${openNotes.length} open)</b>
-        <button class="primary" data-act="copy" ${state.notes.length ? '' : 'disabled'}>Copy for agent</button></div>
+      <div class="row between"><b>Comments (${openNotes.length})</b>
+        <button class="primary" data-act="copy" title="Copies the open comments on this page with exact details, to paste into your AI coding tool" ${state.notes.length ? '' : 'disabled'}>Copy for AI</button></div>
       ${state.notes.length ? '<div style="margin-top:6px">' + openNotes.map(row).join('') + '</div>'
-        : `<div class="muted small" style="margin-top:4px">Select an element and add a note. ${backend.shared ? 'Everyone with the project link will see it.' : 'Notes are saved in this browser for this page.'}</div>`}
-      ${resolved.length ? `<button class="link" data-act="toggle-resolved" style="margin-top:6px">${state.showResolved ? 'Hide' : 'Show'} ${resolved.length} resolved</button>${state.showResolved ? resolved.map(row).join('') : ''}` : ''}
-    </section>`;
+        : `<div class="muted small" style="margin-top:4px">None on this page yet. ${backend.shared ? 'Everyone with the link will see what you add.' : 'Only you will see what you add.'}</div>`}
+      ${resolved.length ? `<button class="link" data-act="toggle-resolved" style="margin-top:6px">${state.showResolved ? 'Hide' : 'Show'} ${resolved.length} done</button>${state.showResolved ? resolved.map(row).join('') : ''}` : ''}
+    </section>${elsewhere.length ? `<section>
+      <b>On other pages</b>
+      ${elsewhere.map(p => `<button class="page" data-act="page" data-url="${esc(p.url)}" title="${esc(p.path)}"><span class="nm">${esc(p.name)}</span><span class="muted">${p.open} →</span></button>`).join('')}
+    </section>` : ''}`;
     return html;
   }
 
   function renderTokens() {
     const group = (title, list, fmt) => list.length ? `<h4>${title} (${list.length})</h4>` + list.slice(0, 400).map(fmt).join('') : '';
-    const lenRow = t => `<div class="tok"><span class="nm">${esc(t.name)}</span><span class="val">${px(t.px)}</span></div>`;
-    return `<section>
-      <div class="muted small">Read live from this page's CSS custom properties${T.unit ? ` · spacing scale: <b style="color:var(--fg)">${esc(T.unit.name)} = ${px(T.unit.px)}</b>` : ''}. Tokens on a theme class (e.g. <code>.dark</code>) are read for the theme currently active.</div>
-      ${group('Colors', T.color, t => `<div class="tok"><span class="sw" style="background:${cssColor(t.rgba)}"></span><span class="nm">${esc(t.name)}</span><span class="val">${hex(t.rgba)}</span></div>`)}
+    const lenRow = t => `<div class="tok"><span class="nm">${esc(styleName(t.name))}</span><span class="val">${px(t.px)}</span></div>`;
+    return `<section class="${state.tech ? '' : 'plain'}">
+      <b>Styles this site reuses</b>
+      <div class="muted small" style="margin-top:4px">When you click something, Crystal Clear checks whether it uses these. That’s how it spots things that look slightly off.</div>
+      <div class="muted small" ${state.tech ? '' : 'hidden'}>Read live from this page's CSS custom properties${T.unit ? ` · spacing scale: <b style="color:var(--fg)">${esc(T.unit.name)} = ${px(T.unit.px)}</b>` : ''}. Tokens on a theme class (e.g. <code>.dark</code>) are read for the theme currently active.</div>
+      ${group('Colors', T.color, t => `<div class="tok"><span class="sw" style="background:${cssColor(t.rgba)}"></span><span class="nm">${esc(styleName(t.name))}</span><span class="val">${hex(t.rgba)}</span></div>`)}
       ${group('Spacing', T.spacing, lenRow)}
-      ${group('Radius', T.radius, lenRow)}
-      ${group('Type scale', T.fontSize, lenRow)}
-      ${group('Fonts', T.font, t => `<div class="tok"><span class="nm">${esc(t.name)}</span><span class="val">${esc(t.family)}</span></div>`)}
-      ${group('Shadows', T.shadow, t => `<div class="tok"><span class="nm">${esc(t.name)}</span></div>`)}
-      ${T.all.length ? '' : '<div style="margin-top:8px;color:var(--warn)">No design tokens found in this page\'s CSS. Paste yours below (e.g. from Figma variables or your tokens file).</div>'}
+      ${group('Corner roundness', T.radius, lenRow)}
+      ${group('Text sizes', T.fontSize, lenRow)}
+      ${group('Fonts', T.font, t => `<div class="tok"><span class="nm">${esc(styleName(t.name))}</span><span class="val">${esc(t.family)}</span></div>`)}
+      ${group('Shadows', T.shadow, t => `<div class="tok"><span class="nm">${esc(styleName(t.name))}</span></div>`)}
+      ${T.all.length ? '' : '<div style="margin-top:8px;color:var(--warn)">This site doesn’t list its styles, so nothing can be checked against them. A designer or developer can add them below.</div>'}
     </section>
     <section>
-      <b>Paste extra tokens</b>
-      <div class="muted small">CSS (<code>--brand: #3b82f6;</code>) or JSON (<code>{"color":{"brand":"#3b82f6"}}</code>). Saved in this browser.</div>
+      <b>Add more styles</b>
+      <div class="muted small">For designers and developers. Paste design tokens as CSS (<code>--brand: #3b82f6;</code>) or JSON (<code>{"color":{"brand":"#3b82f6"}}</code>). Saved in this browser.</div>
       <textarea class="paste" data-field="paste" placeholder="--brand: #3b82f6;&#10;--radius-card: 12px;&#10;--space-4: 16px;">${esc(state.pasteDraft ?? Object.entries(store.get(LS_CUSTOM, {})).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
-      <div class="row between" style="margin-top:8px"><button class="ghost" data-act="rescan">Rescan page</button><button class="primary" data-act="save-tokens">Save tokens</button></div>
+      <div class="row between" style="margin-top:8px"><button class="ghost" data-act="rescan">Check page again</button><button class="primary" data-act="save-tokens">Save</button></div>
     </section>`;
   }
 
   function render() {
     const keepScroll = panel.scrollTop;
-    const a = sr.activeElement;
+    const a = panel.getRootNode().activeElement;
     const field = a && a.dataset ? a.dataset.field : null;
     const sel = field ? [a.selectionStart, a.selectionEnd] : null;
     const mode = backend.shared
-      ? `<span class="mode on">● Shared${backendInfo.project ? ' · ' + esc(backendInfo.project) : ''}</span>${me.name ? ` <span class="muted">as ${esc(me.name)}</span> <button class="link" data-act="rename">change</button>` : ''}`
-      : '<span class="mode">Local only: notes stay in this browser</span>';
+      ? `<span class="mode on">● Shared</span>${me.name ? ` <span class="muted">· You’re ${esc(me.name)}</span> <button class="link" data-act="rename">change</button>` : ''}`
+      : '<span class="mode">Only you can see these comments</span>';
     panel.innerHTML = `<header>
         <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>Crystal Clear</span>
-        <button data-act="inspect" title="Toggle inspect (Esc)">${state.inspecting ? 'Inspecting' : 'Paused'}</button>
-        <button data-act="view">${state.view === 'tokens' ? '← Inspect' : 'Tokens'}</button>
+        <span class="seg" role="group" aria-label="What clicking the page does"><button data-act="comment-mode" aria-pressed="${state.inspecting}" title="Click things on the page to comment on them">Comment</button><button data-act="browse-mode" aria-pressed="${!state.inspecting}" title="Use the page as usual: follow links, open menus">Browse</button></span>
         <button class="ghost" data-act="theme" title="Switch to ${panelTheme() === 'dark' ? 'light' : 'dark'} mode">${panelTheme() === 'dark' ? '☾' : '☀'}</button>
         <button class="ghost" data-act="side" title="Move panel">⇆</button>
-        <button class="ghost" data-act="close" title="Close (run the bookmarklet again to reopen)">✕</button>
+        <button class="ghost" data-act="close" title="${CFG?.embed ? 'Hide' : 'Close (click the bookmark again to reopen)'}">✕</button>
       </header>
       <section class="muted small" style="padding-top:6px;padding-bottom:6px">
         <div>${mode}</div>
+        <div class="row" style="margin-top:6px">${CFG?.embed ? `<button data-act="share">Copy link to share</button><a class="btnlink" href="${esc(`${CFG.api}/p/${CFG.key}`)}" target="_blank" rel="noreferrer">All comments ↗</a>` : ''}<button class="ghost" data-act="view">${state.view === 'tokens' ? '← Back' : 'Site styles'}</button></div>
         ${backendInfo.error ? `<div style="color:var(--warn)">${esc(backendInfo.error)}</div>` : ''}
-        <div>${esc(tokenSummary())}</div>
       </section>
       ${state.view === 'tokens' ? renderTokens() : renderInspect()}`;
     panel.scrollTop = keepScroll;
@@ -716,10 +1032,33 @@
     return { lines, offCount: F.filter(f => f.status === 'off').length, note };
   }
 
+  // Two elements: only what an agent needs to make them match.
+  function exportCompare(a, b, note) {
+    const { different, same } = diff(a, b);
+    const describe = (letter, el) => {
+      const comp = componentOf(el), txt = textOf(el), cls = classesOf(el);
+      return `- ${letter}: \`${selectorFor(el)}\`${txt ? ` "${txt}"` : ''}${comp.name || comp.source ? ` (${[comp.name && `<${comp.name}>`, comp.source].filter(Boolean).join(' ')})` : ''}${cls ? ` classes: \`${cls.slice(0, 160)}\`` : ''}`;
+    };
+    const val = f => `${f.value}${f.status === 'ok' ? ' ✓' : f.status === 'off' ? ' ⚠' : ''}${matchNote(f) ? ` ${matchNote(f)}` : ''}`;
+    const lines = [describe('A', a), describe('B', b)];
+    different.forEach(r => lines.push(`- ${r.prop}: A ${val(r.a)} | B ${val(r.b)}`));
+    if (!different.length) lines.push('- no measured differences');
+    if (same.length) lines.push(`- same: ${same.map(r => `${r.prop} ${r.a.value}`).join(', ')}`);
+    return { lines, offCount: different.reduce((n, r) => n + (r.a.status === 'off') + (r.b.status === 'off'), 0), note };
+  }
+  // Highlighted text: the words and where they are. Styles would only cost tokens here.
+  function exportQuote(el, q, note) {
+    const comp = componentOf(el), flat = s => s.replace(/\s+/g, ' ');
+    const lines = [`- highlighted text: "${flat(q.text)}"`, `- in context: "${flat(q.before)}[${flat(q.text)}]${flat(q.after)}"`, `- selector: \`${selectorFor(el)}\``];
+    if (comp.name || comp.source) lines.push(`- component: ${[comp.name && `<${comp.name}>`, comp.source].filter(Boolean).join(' ')}`);
+    return { lines, offCount: 0, note };
+  }
+  const exportSelection = note => state.quote ? exportQuote(state.locked, state.quote, note) : (state.compare ? exportCompare(state.locked, state.compare, note) : exportElement(state.locked, note));
+
   // Re-measure live elements so the export reflects the current deploy.
   function noteExport(n) {
-    const el = noteEls.get(n.id);
-    const base = el ? exportElement(el, n.body) : { lines: [...n.spec, '- (element not found on current page; values from when the note was made)'], note: n.body };
+    const el = noteEls.get(n.id), b = noteElsB.get(n.id);
+    const base = !missing(n) ? (n.quote ? exportQuote(el, n.quote, n.body) : n.compare ? exportCompare(el, b, n.body) : exportElement(el, n.body)) : { lines: [...n.spec, textGone(n) ? '- (this text has changed since the note was made; it may already be fixed)' : '- (element not found on current page; values from when the note was made)'], note: n.body };
     return { ...base, id: n.id, author: n.author_name, status: n.status, replies: n.replies };
   }
 
@@ -738,7 +1077,7 @@
   }
 
   async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+    try { await (shell || window).navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
     const ta = doc.createElement('textarea');
     ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
     root.appendChild(ta); ta.select();
@@ -753,11 +1092,42 @@
   function lock(el) {
     if (state.locked !== el) state.draft = '';
     state.locked = el;
+    state.compare = null; state.picking = false; state.quote = null; state.range = null;
     state.openNote = null;
     state.view = 'inspect';
     render();
-    // Focus synchronously; mousedown's default was prevented, so focus won't be pulled back to the page.
-    panel.querySelector('[data-field="name"]:placeholder-shown, [data-field="draft"]')?.focus({ preventScroll: true });
+    focusDraft();
+  }
+  function highlight(range) {
+    const q = quoteFrom(range);
+    getSelection()?.removeAllRanges(); // we draw our own
+    if (!q?.range) return false;
+    lock(q.el);
+    state.quote = q.quote; state.range = q.range;
+    render();
+    focusDraft();
+    return true;
+  }
+  // Focus synchronously; mousedown's default was prevented, so focus won't be pulled back to the page.
+  const focusDraft = () => panel.querySelector('[data-field="draft"]')?.focus({ preventScroll: true });
+
+  function compareWith(el) {
+    state.quote = null; state.range = null;
+    getSelection()?.removeAllRanges();
+    if (el === state.locked) { toast('Pick something else to compare'); return; }
+    state.compare = el; state.picking = false; state.hovered = null; state.view = 'inspect';
+    render();
+    focusDraft();
+  }
+  const stopCompare = () => { state.compare = null; state.picking = false; state.hovered = null; render(); };
+  const parentOf = el => (el?.parentElement && el.parentElement !== root ? el.parentElement : null);
+  function selectParent(isB) {
+    const p = parentOf(isB ? state.compare : state.locked);
+    if (!p) return;
+    if (!comparing()) { lock(p); return; }
+    if (p === (isB ? state.locked : state.compare)) { toast('That’s already the other one'); return; }
+    if (isB) state.compare = p; else state.locked = p;
+    render();
   }
 
   function openThread(id) {
@@ -767,12 +1137,14 @@
     if (state.openNote !== id) state.replyDraft = '';
     state.openNote = id;
     state.locked = el;
+    state.compare = (el && noteElsB.get(id)) || null; state.picking = false;
+    state.quote = (el && n.quote) || null; state.range = noteRanges.get(id) || null;
     state.view = 'inspect';
     if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     render();
   }
 
-  const closeThread = () => { state.openNote = null; state.locked = null; state.replyDraft = ''; render(); };
+  const closeThread = () => { state.openNote = null; state.locked = null; state.compare = null; state.quote = null; state.range = null; state.replyDraft = ''; render(); };
 
   async function run(fn, failMsg) {
     state.busy = true; render();
@@ -797,13 +1169,22 @@
     if (!act && noteRow) { openThread(noteRow.dataset.note); return; }
     if (btn?.disabled) return;
     switch (act) {
-      case 'inspect': state.inspecting = !state.inspecting; if (!state.inspecting) state.hovered = null; render(); break;
+      case 'comment-mode': setMode(true); break;
+      case 'browse-mode': setMode(false); break;
+      case 'follow': follow(); break;
+      case 'page': if (okToLeave()) location.assign(location.origin + btn.dataset.url); break; // joined, not resolved: "//other.com" must stay on this site
       case 'view': state.view = state.view === 'tokens' ? 'inspect' : 'tokens'; render(); break;
       case 'theme': store.set(LS_THEME, panelTheme() === 'dark' ? 'light' : 'dark'); applyTheme(); render(); break;
-      case 'side': panel.classList.toggle('left'); store.set(LS_SIDE, panel.classList.contains('left') ? 'left' : 'right'); break;
+      case 'side': store.set(LS_SIDE, store.get(LS_SIDE, 'right') === 'left' ? 'right' : 'left'); layout(); break;
+      case 'share': toast((await copy(CFG.share)) ? 'Link copied. Anyone with it can comment' : 'Copy failed'); break;
       case 'close': api.toggle(); break;
-      case 'parent': if (state.locked?.parentElement && state.locked.parentElement !== root) lock(state.locked.parentElement); break;
-      case 'unlock': state.locked = null; render(); break;
+      case 'parent': selectParent(false); break;
+      case 'parent-b': selectParent(true); break;
+      case 'compare': lastHover = null; setMode(true); state.picking = true; state.hovered = null; render(); break;
+      case 'tech': state.tech = !state.tech; store.set('crystalclear:tech', state.tech); render(); break;
+      case 'swap': [state.locked, state.compare] = [state.compare, state.locked]; render(); break;
+      case 'stop-compare': stopCompare(); break;
+      case 'unlock': state.locked = null; state.quote = null; state.range = null; render(); break;
       case 'close-thread': closeThread(); break;
       case 'toggle-resolved': state.showResolved = !state.showResolved; render(); break;
       case 'rename': {
@@ -814,17 +1195,22 @@
       case 'add': {
         const el = state.locked;
         if (!el || !ensureName()) break;
-        const ex = exportElement(el, state.draft.trim());
+        const b = state.compare, quote = state.quote, range = state.range;
+        const ex = exportSelection(state.draft.trim());
         const note = await run(() => backend.add({
           selector: selectorFor(el), element_text: textOf(el), body: ex.note, spec: ex.lines,
+          compare: b ? { selector: selectorFor(b), element_text: textOf(b) } : null,
+          quote,
           off_count: ex.offCount, viewport: `${innerWidth}×${innerHeight}`,
-        }), 'Could not save note');
+        }), 'Could not save your comment');
         if (!note) break;
         upsert(note);
         noteEls.set(note.id, el);
-        state.locked = null; state.draft = '';
+        if (b) noteElsB.set(note.id, b);
+        if (quote) noteRanges.set(note.id, range);
+        state.locked = null; state.compare = null; state.quote = null; state.range = null; state.draft = '';
         render();
-        toast(`Note ${numberOf(note)} added${backend.shared ? ' · shared' : ''}`);
+        toast(`Comment ${numberOf(note)} added`);
         break;
       }
       case 'reply': {
@@ -841,30 +1227,30 @@
         const note = await run(() => backend.update(n.id, { status: n.status === 'open' ? 'resolved' : 'open' }), 'Could not update');
         if (!note) break;
         upsert(note);
-        if (note.status === 'resolved') { closeThread(); toast(`Note ${numberOf(note)} resolved`); } else render();
+        if (note.status === 'resolved') { closeThread(); toast(`Comment ${numberOf(note)} marked as done`); } else render();
         break;
       }
       case 'del': {
         const id = btn.dataset.id;
-        if (!confirm(backend.shared ? 'Delete this note for everyone?' : 'Delete this note?')) break;
+        if (!confirm(backend.shared ? 'Delete this comment for everyone?' : 'Delete this comment?')) break;
         const ok = await run(() => backend.remove(id).then(() => true), 'Could not delete');
         if (!ok) break;
-        state.notes = state.notes.filter(n => n.id !== id); noteEls.delete(id); lastSig = '';
+        state.notes = state.notes.filter(n => n.id !== id); noteEls.delete(id); noteElsB.delete(id); noteRanges.delete(id); lastSig = '';
         if (state.openNote === id) closeThread(); else render();
         break;
       }
       case 'copy-one': {
-        const el = state.locked; if (!el) break;
-        toast((await copy(exportMarkdown([exportElement(el, state.draft.trim())]))) ? 'Copied element spec' : 'Copy failed');
+        if (!state.locked) break;
+        toast((await copy(exportMarkdown([exportSelection(state.draft.trim())]))) ? 'Copied. Paste it into your AI tool' : 'Copy failed');
         break;
       }
       case 'copy': {
         const open = state.notes.filter(n => n.status === 'open');
         const items = (open.length ? open : state.notes).map(noteExport);
-        toast((await copy(exportMarkdown(items))) ? `Copied ${items.length} note${items.length > 1 ? 's' : ''}, paste into your agent` : 'Copy failed');
+        toast((await copy(exportMarkdown(items))) ? `Copied ${items.length} comment${items.length > 1 ? 's' : ''}. Paste into your AI tool` : 'Copy failed');
         break;
       }
-      case 'rescan': colorCache.clear(); pxCache.clear(); collectTokens(); render(); toast(`${T.all.length} tokens`); break;
+      case 'rescan': colorCache.clear(); pxCache.clear(); collectTokens(); render(); toast(`Found ${T.all.length} styles`); break;
       case 'save-tokens': {
         const txt = panel.querySelector('textarea.paste').value.trim();
         const parsed = {};
@@ -872,14 +1258,14 @@
           try {
             const flat = (o, pre) => { for (const [k, v] of Object.entries(o)) { const name = pre ? `${pre}-${k}` : k; if (v && typeof v === 'object') { if ('value' in v || '$value' in v) parsed['--' + name] = String(v.$value ?? v.value); else flat(v, name); } else parsed['--' + name] = String(v); } };
             flat(JSON.parse(txt), '');
-          } catch { toast('Could not parse JSON'); break; }
+          } catch { toast('Could not read that. Check the format'); break; }
         } else {
           for (const m of txt.matchAll(/(--[\w-]+)\s*:\s*([^;\n]+);?/g)) parsed[m[1]] = m[2].trim();
         }
         store.set(LS_CUSTOM, parsed);
         state.pasteDraft = null;
         collectTokens(); render();
-        toast(`Saved ${Object.keys(parsed).length} pasted tokens`);
+        toast(`Saved ${Object.keys(parsed).length} styles`);
         break;
       }
     }
@@ -897,35 +1283,50 @@
   let lastHover = null;
 
   function onMove(e) {
-    if (!state.visible || !state.inspecting || state.locked || state.openNote || ours(e)) return;
+    if (!state.visible || !state.inspecting || (state.locked && !state.picking) || state.openNote || ours(e)) return;
     const t = targetOf(e);
     if (t === lastHover) return;
     lastHover = t;
-    state.hovered = t === root || t === doc.body ? null : t;
+    state.hovered = t === root || t === doc.body || t === state.locked ? null : t;
     if (state.view === 'inspect') render(); // don't clobber the token paste box
   }
   function block(e) {
-    if (!state.visible || !state.inspecting || ours(e)) return;
-    e.preventDefault();
+    if (!state.visible || !state.inspecting || letThrough || ours(e)) return;
     e.stopImmediatePropagation();
-    if (e.type === 'click') lock(targetOf(e));
+    // Let the browser select text by dragging, except where pressing does something else.
+    const press = e.type === 'pointerdown' || e.type === 'mousedown';
+    if (!press || e.button !== 0 || e.shiftKey || state.picking || targetOf(e).closest?.('input,select,textarea,button,summary,label,video,audio,[contenteditable]')) e.preventDefault();
+    if (e.type === 'dblclick' && !state.quote) { const w = wordAt(e.clientX, e.clientY); if (w) highlight(w); return; }
+    if (e.type !== 'click') return;
+    const sel = getSelection();
+    if (!e.shiftKey && !state.picking && sel?.rangeCount && !sel.isCollapsed && highlight(sel.getRangeAt(0))) return;
+    if (state.locked && !state.openNote && (state.picking || e.shiftKey)) compareWith(targetOf(e)); else lock(targetOf(e));
   }
   function onKey(e) {
     if (!state.visible || ours(e)) return;
+    if (e.key === 'Escape' && !state.inspecting && !state.openNote) return; // the page's own Esc, e.g. closing a menu
     if (e.key === 'Escape') {
       if (state.openNote) { closeThread(); return; }
-      if (state.locked) state.locked = null;
-      else { state.inspecting = !state.inspecting; state.hovered = null; }
+      if (comparing()) { stopCompare(); return; }
+      if (state.locked) { state.locked = null; state.quote = null; state.range = null; }
+      else { setMode(false); return; }
       render();
     } else if (e.key === 'ArrowUp' && state.locked && state.inspecting) {
       e.preventDefault();
-      if (state.locked.parentElement && state.locked.parentElement !== root) lock(state.locked.parentElement);
+      selectParent(!!state.compare);
     }
   }
   const BLOCKED = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'auxclick'];
+  const noDrag = e => { if (state.visible && state.inspecting && !ours(e)) e.preventDefault(); }; // links and images
+  addEventListener('dragstart', noDrag, true);
   addEventListener('pointermove', onMove, true);
   BLOCKED.forEach(t => addEventListener(t, block, true));
   addEventListener('keydown', onKey, true);
+  addEventListener('resize', layout);
+  if (shell) {
+    shell.addEventListener('keydown', onKey); // Esc still works after clicking in the panel
+    addEventListener('pagehide', () => shell.removeEventListener('keydown', onKey));
+  }
 
   /* ------------------------------------------------------------------ overlay loop */
 
@@ -933,7 +1334,11 @@
   function frame() {
     raf = requestAnimationFrame(frame);
     if (!state.visible) return;
-    const el = current();
+    if (!host.isConnected) root.appendChild(host); // a framework re-rendered the whole document
+    if (pageUrl() !== PAGE) onPageChange();
+    if (shell && shell.location.href !== location.href) shell.history.replaceState(null, '', location.href); // keep the address bar in step
+    if (shell && shell.document.title !== doc.title) shell.document.title = doc.title;
+    const el = state.quote ? null : current(); // highlighted words get a marker instead of a box
     if (el && el.isConnected) {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
@@ -945,45 +1350,72 @@
       pbox.classList.toggle('locked', !!state.locked);
       label.classList.toggle('locked', !!state.locked);
       const tag = el.tagName.toLowerCase() + (el.classList[0] && /^[\w-]+$/.test(el.classList[0]) ? '.' + el.classList[0] : '');
-      const txt = `${tag}  ${Math.round(r.width)}×${Math.round(r.height)}`;
+      const txt = `${comparing() ? 'A  ' : ''}${state.tech ? tag : kindOf(el)}  ${Math.round(r.width)}×${Math.round(r.height)}`;
       if (label.textContent !== txt) label.textContent = txt;
       const top = r.top - 22 < 0 ? r.bottom + 4 : r.top - 22;
       Object.assign(label.style, { display: 'block', left: Math.max(4, r.left) + 'px', top: top + 'px' });
     } else {
       mbox.style.display = pbox.style.display = label.style.display = 'none';
     }
+    const b = comparing() ? elementB() : null;
+    if (b?.isConnected && el?.isConnected) {
+      const r = b.getBoundingClientRect();
+      Object.assign(pboxB.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      const txt = `B  ${state.tech ? b.tagName.toLowerCase() : kindOf(b)}  ${Math.round(r.width)}×${Math.round(r.height)}`;
+      if (labelB.textContent !== txt) labelB.textContent = txt;
+      // The upper element is labeled above and the lower one below, so the labels never collide.
+      const a = el.getBoundingClientRect(), bUpper = r.top < a.top;
+      const put = (node, box, above) => Object.assign(node.style, { display: 'block', left: Math.max(4, box.left) + 'px', top: Math.max(2, Math.min(innerHeight - 22, above ? box.top - 22 : box.bottom + 4)) + 'px' });
+      put(labelB, r, bUpper);
+      put(label, a, !bUpper);
+    } else { pboxB.style.display = labelB.style.display = 'none'; }
+    // highlighted words
+    const marks = state.notes.filter(n => n.quote && n.status === 'open' && n.id !== state.openNote).map(n => [noteRanges.get(n.id), '']);
+    if (state.quote) marks.push([state.range, ' on']);
+    const hl = marks.filter(([r]) => liveRange(r)).flatMap(([r, on]) => [...r.getClientRects()].filter(b => b.width && b.bottom > 0 && b.top < innerHeight).map(b => `<div class="hl${on}" style="left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px"></div>`)).join('');
+    if (hlsEl._last !== hl) { hlsEl.innerHTML = hl; hlsEl._last = hl; }
     // pins
     const html = [];
     state.notes.forEach((n, i) => {
       if (n.status !== 'open' && n.id !== state.openNote) return;
-      const pel = noteEls.get(n.id);
-      if (!pel || !pel.isConnected) return;
-      const r = pel.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight || (r.width === 0 && r.height === 0)) return;
-      html.push(`<div class="pin" data-pin="${n.id}" style="left:${Math.max(12, Math.min(innerWidth - 12, r.right))}px;top:${Math.max(12, r.top)}px" title="${esc(n.body)}">${i + 1}</div>`);
+      for (const [pel, letter] of [[noteEls.get(n.id), n.compare ? 'A' : ''], [noteElsB.get(n.id), 'B']]) {
+        if (!pel || !pel.isConnected) continue;
+        const words = noteRanges.get(n.id);
+        const r = n.quote && liveRange(words) ? [...words.getClientRects()].pop() || pel.getBoundingClientRect() : pel.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight || (r.width === 0 && r.height === 0)) continue;
+        html.push(`<div class="pin" data-pin="${n.id}" style="left:${Math.max(12, Math.min(innerWidth - 12, r.right))}px;top:${Math.max(12, r.top)}px" title="${esc(n.body)}">${i + 1}${letter}</div>`);
+      }
     });
     const s = html.join('');
     if (pinsEl._last !== s) { pinsEl.innerHTML = s; pinsEl._last = s; }
   }
 
   // Re-find pinned elements after client-side navigation / re-renders.
-  const mo = new MutationObserver(() => { if (state.notes.some(n => !noteEls.get(n.id)?.isConnected)) resolveNotes(); });
-  mo.observe(doc.body || root, { childList: true, subtree: true });
+  const mo = new MutationObserver(() => { if (state.notes.some(missing)) resolveNotes(); });
+  mo.observe(doc.body || root, { childList: true, characterData: true, subtree: true });
 
   /* ------------------------------------------------------------------ boot */
 
   const api = {
     toggle() {
       state.visible = !state.visible;
-      host.style.setProperty('display', state.visible ? 'block' : 'none', 'important');
-      if (state.visible) { state.inspecting = true; collectTokens(); resolveNotes(); render(); refresh(true); }
-      else { state.hovered = null; state.locked = null; state.openNote = null; }
+      // Installed on the site: leave a button to reopen. Bookmark: hide everything, clicking it again reopens.
+      if (CFG?.embed) { layerEl.hidden = !state.visible; launcher.hidden = state.visible; }
+      else host.style.setProperty('display', state.visible ? 'block' : 'none', 'important');
+      layout();
+      syncCursor();
+      if (state.visible) { collectTokens(); resolveNotes(); render(); refresh(true); }
+      else { state.hovered = null; state.locked = null; state.compare = null; state.quote = null; state.range = null; state.picking = false; state.openNote = null; }
     },
     destroy() {
       cancelAnimationFrame(raf); mo.disconnect(); clearInterval(poll);
+      removeEventListener('dragstart', noDrag, true);
       removeEventListener('pointermove', onMove, true);
       BLOCKED.forEach(t => removeEventListener(t, block, true));
       removeEventListener('keydown', onKey, true);
+      removeEventListener('resize', layout);
+      state.visible = false; layout();
+      doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(x => x !== cursorSheet);
       host.remove(); probe.remove();
       delete window.__crystalclear;
     },
@@ -995,6 +1427,8 @@
   };
   window.__crystalclear = api;
 
+  layout();
+  syncCursor();
   collectTokens();
   render();
   frame();

@@ -71,11 +71,11 @@
     <section class="card">
       <h2>2 · How to use</h2>
       <ol>
-        <li><b>Hover</b>: the panel shows live values. <span style="color:#059669">✓</span> means the value matches a token (it names the token). <span style="color:#b45309">⚠</span> means it's off-token, and the panel shows the nearest token.</li>
-        <li><b>Click</b> to select. Press <code>↑</code> to select the parent and <code>Esc</code> to unselect. Press <code>Esc</code> again to pause inspect, so you can open menus or modals, then press it again to resume.</li>
-        <li>Type a note, then press <b>Add note</b> (<code>⌘↵</code>). A numbered pin appears on the element.</li>
-        <li>Press <b>Copy for agent</b> and paste into Claude Code or Cursor. Values are measured again at copy time.</li>
-        <li><b>Tokens</b> tab: see what was detected, or paste your own tokens if the site doesn't expose them as CSS variables.</li>
+        <li><b>Hover</b>: the panel describes what you're pointing at. <span style="color:#059669">✓</span> means it uses one of the site's own styles. <span style="color:#b45309">⚠</span> means it doesn't, and shows the closest one. <b>Show code details</b> switches to the technical names.</li>
+        <li><b>Click</b> to select. Press <code>↑</code> to select the bigger area around it and <code>Esc</code> to unselect. Switch to <b>Browse</b> (or press <code>Esc</code> again) to follow links and open menus, then back to <b>Comment</b>. It stays that way as you move between pages.</li>
+        <li>Say what should change, then press <b>Comment</b> (<code>⌘↵</code>). A numbered pin appears on the page.</li>
+        <li>Press <b>Copy for AI</b> and paste into Claude Code or Cursor. Values are measured again at copy time.</li>
+        <li><b>Site styles</b>: see the colors, sizes and fonts the site reuses, or paste your own design tokens if it doesn't list them.</li>
       </ol>
     </section>
 

@@ -1,6 +1,6 @@
 // Builds the overlay:
 //  - dist/: standalone install page with a self-contained bookmarklet (local-only notes)
-//  - web/public/: cc.js served by the app (loaded by project bookmarklets) + demo page
+//  - web/public/: cc.js (the overlay), embed.js (one-line install that loads it) + demo page
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const at = p => new URL(p, import.meta.url);
@@ -21,5 +21,6 @@ writeFileSync(at('./dist/index.html'), page('crystalclear.js'));
 
 mkdirSync(at('./web/public/'), { recursive: true });
 writeFileSync(at('./web/public/cc.js'), code);
+writeFileSync(at('./web/public/embed.js'), readFileSync(at('./src/embed.js'), 'utf8'));
 writeFileSync(at('./web/public/demo.html'), page('/cc.js'));
 console.log(`overlay built · dist/ + web/public/ · bookmarklet ${(href.length / 1024).toFixed(1)} KB`);

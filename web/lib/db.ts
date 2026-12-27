@@ -29,7 +29,7 @@ export async function listNotes(projectId: string, opts: { page?: string | null;
   const id = opts.id ?? null;
   const author = opts.authorId ?? '';
   return sql`
-    select n.id, n.page_url, n.selector, n.element_text, n.body, n.spec, n.off_count, n.viewport,
+    select n.id, n.page_url, n.selector, n.element_text, n.compare, n.quote, n.body, n.spec, n.off_count, n.viewport,
            n.author_name, n.author_kind, n.status, n.created_at, n.updated_at,
            (n.author_id = ${author}) as mine,
            coalesce(
@@ -46,6 +46,14 @@ export async function listNotes(projectId: string, opts: { page?: string | null;
       and (${id}::uuid is null or n.id = ${id}::uuid)
     group by n.id
     order by n.created_at`;
+}
+
+/** Pages that still have open comments, busiest first. */
+export async function openPages(projectId: string) {
+  return db()<{ page_url: string; open: number }[]>`
+    select page_url, count(*)::int as open from notes
+    where project_id = ${projectId} and status = 'open'
+    group by page_url order by open desc, page_url limit 100`;
 }
 
 export async function noteById(projectId: string, id: string, authorId = '') {

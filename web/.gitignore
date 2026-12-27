@@ -4,4 +4,5 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 public/cc.js
+public/embed.js
 public/demo.html
