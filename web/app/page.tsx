@@ -1,53 +1,54 @@
-'use client';
-
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Cost } from './cost';
+import { Demo } from './demo';
+import { Links } from './links';
+import { Logo } from './logo';
+import { Progress } from './progress';
+import { StartForm } from './start-form';
+import './home.css';
 
 export default function Home() {
-  const router = useRouter();
-  const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function start(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error || 'Could not start a project');
-      if (data.comment_url) window.location.assign(data.comment_url);
-      else router.push(`/p/${data.project.share_key}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(false);
-    }
-  }
-
   return (
-    <main>
-      <h1>Crystal Clear</h1>
-      <p>Leave comments right on a live website. Click anything to say what should change, fix a typo, or compare two things. Everyone with the link sees the same comments, and you can hand them straight to your AI coding tool.</p>
-      <form className="card" onSubmit={start}>
-        <h2>Paste your prototype link</h2>
-        <div className="row">
-          <input
-            type="text"
-            inputMode="url"
-            autoFocus
-            placeholder="my-prototype.vercel.app"
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            aria-label="Prototype link"
-            required
-          />
-          <button disabled={busy || !url.trim()}>{busy ? 'Opening…' : 'Start commenting'}</button>
+    <div className="home">
+      <Progress />
+      <header className="band hero" id="top">
+        <p className="wordmark"><Logo size={68} face={false} /></p>
+        <div className="hero-grid">
+          <div>
+            <h1>A <span className="doodle">doodle<svg viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><path d="M262 22C196 2 70 4 26 34-14 62 30 98 128 102c92 4 164-16 164-50C292 20 190 6 96 14" /></svg></span> doc for designers</h1>
+            <p className="lede">Save tokens, no more screenshots needed!</p>
+            <StartForm id="link" />
+          </div>
+          <div className="pack" role="img" aria-label="Three painted dogs, Toby, Abigail and Crystal, each leaving a comment">
+            <img className="abigail" src="/abigail-large.webp" width="520" height="375" alt="" />
+            <img className="toby" src="/toby-large.webp" width="520" height="348" alt="" />
+            <img className="crystal" src="/crystal-large.webp" width="720" height="680" alt="" />
+            <span className="say one">bigger?</span>
+            <span className="say two">typo!</span>
+            <span className="say three">love it</span>
+          </div>
         </div>
-        {error && <p style={{ color: 'var(--warn)', marginTop: 10, marginBottom: 0 }}>{error}</p>}
-        <p className="small" style={{ marginTop: 12, marginBottom: 0 }}>Your prototype opens ready for comments. No sign-up, nothing to install.</p>
-      </form>
-      <p className="small" style={{ marginTop: 20 }}>Want to try it first? Open the <a href="/demo.html">demo page</a>.</p>
-    </main>
+      </header>
+
+      <section className="band show" id="how">
+        <h2>See how commenting works</h2>
+        <Demo />
+      </section>
+
+      <Cost />
+
+      <Links />
+
+      <footer className="band close">
+        <div>
+          <h2>Finally... designers being designers!</h2>
+          <StartForm id="link-again" />
+        </div>
+        <div className="peek" aria-hidden="true">
+          <img src="/abigail-large.webp" width="520" height="375" alt="" />
+          <img src="/crystal-large.webp" width="720" height="680" alt="" />
+          <img src="/toby-large.webp" width="520" height="348" alt="" />
+        </div>
+      </footer>
+    </div>
   );
 }

@@ -1,0 +1,4 @@
+Hanken Grotesk, copyright The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Caveat Brush, copyright The Caveat Brush Project Authors (https://github.com/googlefonts/caveatbrush)
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+These are the Latin subsets served by Google Fonts.

@@ -1,3 +1,4 @@
+import { Logo } from '../../logo';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import { listNotes, projectByKey } from '@/lib/db';
@@ -59,7 +60,7 @@ It does nothing for regular visitors. It only loads when the page is opened with
 
   return (
     <main>
-      <p className="small"><a href="/">Crystal Clear</a></p>
+      <p><a href="/" style={{ color: 'var(--ink)', textDecoration: 'none' }}><Logo size={48} /></a></p>
       <h1>{project.name}</h1>
       <p>
         {project.site_url && <><a href={project.site_url} target="_blank" rel="noreferrer">{project.site_url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a> · </>}

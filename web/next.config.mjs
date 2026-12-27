@@ -10,7 +10,8 @@ const nextConfig = {
   },
   async headers() {
     // Both scripts are loaded from other people's sites.
-    return ['/cc.js', '/embed.js'].map(source => ({ source, headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }, { key: 'Cache-Control', value: 'no-cache' }] }));
+    const fonts = { source: '/fonts/:path*', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }, { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] };
+    return [fonts, ...['/cc.js', '/embed.js'].map(source => ({ source, headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }, { key: 'Cache-Control', value: 'no-cache' }] }))];
   },
 };
 export default nextConfig;

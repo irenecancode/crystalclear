@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { projectByKey, type Project } from '@/lib/db';
-import { APP_ORIGIN, VIEW_ORIGIN, canView, viewUrl } from '@/lib/view';
+import { APP_ORIGIN, VIEW_ORIGIN, canView, inBounds, viewUrl } from '@/lib/view';
 
 // Every request to VIEW_ORIGIN is rewritten here (see next.config.mjs).
 //   /__cc/<key>    remembers the project in a cookie, then opens the prototype
@@ -59,7 +59,7 @@ function splitView(path: string, search: string, name: string) {
   const src = path + (search ? search + '&' : '?') + FRAME;
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(name)} · Crystal Clear</title>` +
-    `<style>html,body{height:100%}body{margin:0;display:flex;background:#fff;font:13px/1.5 ui-sans-serif,system-ui,sans-serif;color:#52525b}#cc-frame{flex:1;min-width:0;min-height:0;border:0;background:#fff}#cc-side{position:relative;flex:0 0 360px;box-sizing:border-box}#cc-side p{margin:0;padding:16px}.left{flex-direction:row-reverse}.no-side #cc-side{display:none}` +
+    `<style>html,body{height:100%}body{margin:0;display:flex;background:#fff;font:13px/1.5 ui-sans-serif,system-ui,sans-serif;color:#52525b}#cc-frame{flex:1;min-width:0;min-height:0;border:0;background:#fff}#cc-side{position:relative;flex:0 0 384px;box-sizing:border-box}#cc-side p{margin:0;padding:22px 16px;background:#ff8ac3;color:#1b1016;font-size:15px;font-weight:600}.left{flex-direction:row-reverse}.no-side #cc-side{display:none}` +
     `@media(max-width:759px){body,.left{flex-direction:column}#cc-side{flex-basis:45%}}</style>` +
     `<body><iframe id="cc-frame" title="Prototype" allow="clipboard-write; fullscreen" src="${esc(src)}"></iframe><div id="cc-side"><p role="status">Opening your prototype…</p></div></body></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
@@ -107,6 +107,8 @@ async function handle(req: NextRequest) {
   const target = new URL(site.origin);
   target.pathname = path;
   target.search = here.search.replace(new RegExp(`[?&]${FRAME}`), '');
+
+  if (!inBounds(target)) return message('Page not found', 'The practice site only has a few pages.', key, 404);
 
   const headers = new Headers();
   req.headers.forEach((v, k) => { if (!DROP_REQ.test(k)) headers.set(k, v); });

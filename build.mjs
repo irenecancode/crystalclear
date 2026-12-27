@@ -4,7 +4,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const at = p => new URL(p, import.meta.url);
-const code = readFileSync(at('./src/crystalclear.js'), 'utf8');
+// The logo is inlined so the panel shows it on any site without another request.
+const logo = `data:image/webp;base64,${readFileSync(at('./src/brand/crystal-64.webp')).toString('base64')}`;
+const code = readFileSync(at('./src/crystalclear.js'), 'utf8').replaceAll('__LOGO__', logo);
 const template = readFileSync(at('./src/index.template.html'), 'utf8');
 
 // Strip block comments + indentation + blank lines to keep the bookmark smaller; line comments are

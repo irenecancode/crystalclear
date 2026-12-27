@@ -23,17 +23,17 @@
   --warn: #fbbf24;
   color-scheme: dark;
 }
-.theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--border); padding: 6px 10px; font-size: 13px; font-weight: 500; }
+.theme-toggle { position: absolute; top: 14px; right: 16px; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--border); padding: 6px 10px; font-size: 13px; font-weight: 500; }
 .steps { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 14px; }
 .steps li::marker { color: var(--muted); font-weight: 600; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 860px; margin: 0 auto; padding: 48px 16px 80px; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
 h2 { font-size: 17px; margin: 0 0 12px; }
 p { margin: 0 0 12px; color: var(--muted); }
 a { color: inherit; }
-code { font: 0.85em ui-monospace, Menlo, monospace; background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 1px 5px; border-radius: 4px; }
+code { font: 0.85em var(--font-mono), ui-monospace, Menlo, monospace; background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 1px 5px; border-radius: 4px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
 details.card > summary { cursor: pointer; font-weight: 600; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -45,19 +45,23 @@ button.secondary { background: transparent; color: var(--ink); border: 1px solid
 button:disabled { opacity: .5; cursor: default; }
 .bookmarklet { cursor: grab; background: var(--accent); color: #fff; }
 .copybox { display: flex; gap: 8px; margin-top: 8px; }
-.copybox input { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.copybox input { font-family: var(--font-mono), ui-monospace, Menlo, monospace; font-size: 12px; }
 .page { margin-top: 24px; }
-.page h3 { font: 600 13px ui-monospace, Menlo, monospace; margin: 0 0 8px; word-break: break-all; }
+.page h3 { font: 600 13px var(--font-mono), ui-monospace, Menlo, monospace; margin: 0 0 8px; word-break: break-all; }
 .note { border-top: 1px solid var(--border); padding: 12px 0; display: grid; grid-template-columns: 24px 1fr; gap: 10px; }
 .note .n { width: 22px; height: 22px; border-radius: 11px 11px 11px 2px; background: var(--accent); color: #fff; font: 700 11px/22px ui-sans-serif, system-ui; text-align: center; }
 .note.resolved .n { background: var(--muted); }
 .note.resolved .body { opacity: .65; }
 .meta { font-size: 12px; color: var(--muted); }
-.sel { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
-.spec { margin: 6px 0 0; padding: 0; list-style: none; font: 12px/1.6 ui-monospace, Menlo, monospace; }
+.sel { font: 12px var(--font-mono), ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
+.spec { margin: 6px 0 0; padding: 0; list-style: none; font: 12px/1.6 var(--font-mono), ui-monospace, Menlo, monospace; }
 .spec .off { color: var(--warn); }
 .spec .ok { color: var(--ok); }
 .reply { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border); }
 .badge { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 .badge.agent { border-color: #6ea8fe; color: #6ea8fe; }
 .empty { padding: 20px 0 4px; color: var(--muted); }
+
+.logo { display: inline-flex; align-items: center; gap: .12em; line-height: 1; } .logo img { display: block; }
+.logo > span { font: 400 .6em/1 var(--font-brush), cursive; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

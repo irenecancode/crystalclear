@@ -11,6 +11,7 @@
   'use strict';
   if (window.__crystalclear) { window.__crystalclear.toggle(); return; }
 
+  const LOGO = '__LOGO__'; // filled in by build.mjs
   const doc = document;
   const root = doc.documentElement;
   // In the viewer the address is ours, so notes are saved under the prototype's own address.
@@ -387,99 +388,110 @@
   const STYLE = `
   :host { all: initial; }
   * { box-sizing: border-box; }
-  .layer { position: fixed; inset: 0; pointer-events: none; font: 12px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); }
-  .layer { --bg: #15171b; --line: #2c3038; --fg: #e8eaed; --muted: #9aa0aa; --dim: #7d838d; --btn: #23262d; --btn-line: #343944; --chip: #20232a; --chip-fg: #b9bec7; --row: #22252c; --input: #0f1114; --active: #1d2027; --thread: #1a1d22; --sel: #c5d6ff; --off-dot: #555b66; --ok: #34d399; --warn: #fbbf24; --blue: #6ea8fe; --sw-line: rgba(255,255,255,.25); --shadow: 0 12px 40px rgba(0,0,0,.45); }
-  .layer.light { --bg: #ffffff; --line: #e4e4e7; --fg: #18181b; --muted: #52525b; --dim: #71717a; --btn: #f4f4f5; --btn-line: #d4d4d8; --chip: #f4f4f5; --chip-fg: #3f3f46; --row: #ececee; --input: #fafafa; --active: #f4f4f5; --thread: #fafafa; --sel: #1d4ed8; --off-dot: #a1a1aa; --ok: #047857; --warn: #b45309; --blue: #2563eb; --sw-line: rgba(0,0,0,.2); --shadow: 0 12px 40px rgba(0,0,0,.18); }
+  .layer { position: fixed; inset: 0; pointer-events: none; font: 14px/1.45 'CC Sans', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); }
+  .layer { --bg: #170d12; --line: #3b2430; --fg: #f7eaf0; --muted: #c0a9b5; --dim: #a8929e; --btn: #2a1820; --btn-line: #55404b; --chip: #2a1820; --chip-fg: #d9c2ce; --row: #2f1d26; --input: #0c0609; --active: #2a1820; --thread: #1f1218; --sel: #ffb3d6; --off-dot: #8a7580; --ok: #34d399; --warn: #fbbf24; --blue: #ff9acb; --sw-line: rgba(255,255,255,.25); --field: #5b1238; --field-fg: #ffe9f3; --ink: #ffe9f3; --on-ink: #5b1238; }
+  .layer.light { --bg: #ffffff; --line: #eadde4; --fg: #1b1016; --muted: #5d4d56; --dim: #75636d; --btn: #ffffff; --btn-line: #b79fab; --chip: #f8eef3; --chip-fg: #4a3a43; --row: #f0e6eb; --input: #ffffff; --active: #ffe9f3; --thread: #fff7fb; --sel: #a8185f; --off-dot: #8a7580; --ok: #047857; --warn: #9a3d00; --blue: #a8185f; --sw-line: rgba(0,0,0,.2); --field: #ff8ac3; --field-fg: #1b1016; --ink: #1b1016; --on-ink: #ff8ac3; }
   .mbox, .pbox, .label { position: fixed; display: none; pointer-events: none; }
   .mbox { border: 0 solid rgba(246, 178, 107, .35); }
-  .pbox { border: 0 solid rgba(147, 196, 125, .45); outline: 1.5px solid #6ea8fe; background-clip: padding-box; }
-  .pbox.locked { outline: 2px solid #ff5ca8; }
-  .label { background: #6ea8fe; color: #0b1220; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; font-size: 11px; }
-  .label.locked { background: #ff5ca8; }
-  .pbox.b { outline: 2px solid #7c3aed; } .label.b { background: #7c3aed; color: #fff; }
-  .hl { position: fixed; pointer-events: none; background: rgba(250,204,21,.35); border-bottom: 2px solid #eab308; } .hl.on { background: rgba(255,92,168,.3); border-color: #ff5ca8; }
-  .quote { margin-top: 8px; padding-left: 10px; border-left: 2px solid #ff5ca8; color: var(--muted); word-break: break-word; } .quote mark { background: rgba(255,92,168,.25); color: var(--fg); font-weight: 600; border-radius: 2px; }
-  .seg { display: inline-flex; background: var(--btn); border: 1px solid var(--btn-line); border-radius: 8px; padding: 2px; }
-  .seg button { border: 0; background: transparent; color: var(--muted); padding: 3px 10px; } .seg button[aria-pressed=true] { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .pbox { border: 0 solid rgba(147, 196, 125, .45); outline: 2px solid #1b1016; background-clip: padding-box; }
+  .pbox.locked { outline: 2px solid #e0287d; }
+  .label { background: #1b1016; color: #fff; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; font-size: 13.5px; }
+  .label.locked { background: #e0287d; color: #fff; }
+  .dim { position: fixed; inset: 0; background: rgba(27,16,22,.62); opacity: 0; transition: opacity .2s; } .dim.on { opacity: 1; }
+  .pbox.b.hot { outline: 4px solid #6d28d9; outline-offset: 3px; box-shadow: 0 0 0 9px rgba(255,255,255,.9), 0 12px 36px 6px rgba(0,0,0,.45); }
+  @media (prefers-reduced-motion: reduce) { .dim { transition: none; } }
+  .pbox.b { outline: 2px solid #6d28d9; } .label.b { background: #6d28d9; color: #fff; }
+  .hl { position: fixed; pointer-events: none; background: rgba(250,204,21,.35); border-bottom: 2px solid #eab308; } .hl.on { background: rgba(224,40,125,.3); border-color: #e0287d; }
+  .quote { margin-top: 8px; padding-left: 10px; border-left: 2px solid #e0287d; color: var(--muted); word-break: break-word; } .quote mark { background: rgba(224,40,125,.25); color: var(--fg); font-weight: 600; border-radius: 2px; }
+  .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--fg); padding: 7px 12px; } .seg button:hover { background: transparent; } .seg button[aria-pressed=true] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
   button.page { display: flex; width: 100%; gap: 8px; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--row); border-radius: 0; padding: 8px 0; } button.page:first-of-type { border-top: 0; margin-top: 2px; }
   button.page:hover { background: transparent; } button.page:hover .nm { text-decoration: underline; }
   .page .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ab { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 11px; }
-  .ab.b { background: #7c3aed; }
+  .ab { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: #e0287d; color: #fff; font-weight: 700; font-size: 13px; }
+  .ab.b { background: #6d28d9; }
   .abrow { margin-top: 8px; } .abrow .d { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  table.plain td.v, table.plain .m { font-family: inherit; font-size: 12px; white-space: normal; } table.plain .m { font-size: 11px; } table.plain td.k { width: 96px; }
-  .tips div + div { margin-top: 6px; } .tips b { color: var(--fg); }
+  table.plain td.v, table.plain .m { font-family: inherit; font-size: 13.5px; white-space: normal; } table.plain .m { font-size: 13px; } table.plain td.k { width: 96px; }
+  .try { display: grid; gap: 6px; margin: 8px 0 4px; white-space: normal; font: 13px/1.4 'CC Sans', ui-sans-serif, system-ui, sans-serif; color: var(--fg); } .sws { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sws button { width: 28px; height: 28px; padding: 0; border: 1.5px solid var(--btn-line); border-radius: 50%; } .sws button[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .tips b { color: var(--fg); } .tips > div + div { margin-top: 10px; }
+  .tip { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; } .tip b { background: var(--field); color: var(--field-fg); font-size: 13px; padding: 5px 0; text-align: center; border-radius: 9px 9px 9px 2px; }
+  .act { position: fixed; display: none; align-items: center; gap: 4px; pointer-events: auto; padding: 4px; background: #1b1016; color: #fff; border-radius: 13px 13px 13px 3px; box-shadow: 0 6px 20px rgba(27,16,22,.35); font-size: 14px; white-space: nowrap; }
+  .act button { border: 0; background: #ff8ac3; color: #1b1016; font-weight: 600; min-height: 32px; } .act button:hover { background: #ffb3d6; } .act span { padding: 0 6px 0 10px; } .act button.quiet { background: transparent; color: #fff; text-decoration: underline; }
+  .act.pop { animation: pop .3s ease-out; } @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.1); } } @media (prefers-reduced-motion: reduce) { .act.pop { animation: none; } }
   table.cmp { table-layout: fixed; } table.cmp th { text-align: left; padding: 0 6px 4px 0; } table.cmp th:first-child { width: 88px; }
   table.cmp td.v { white-space: normal; word-break: break-word; padding-right: 6px; } table.cmp td.k { width: 88px; }
-  .pin { position: fixed; pointer-events: auto; min-width: 22px; padding: 0 3px; height: 22px; margin: -11px 0 0 -11px; border-radius: 11px 11px 11px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 11px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff; }
-  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; overflow: auto; pointer-events: auto; background: var(--bg); border-left: 1px solid var(--line); }
+  .pin { position: fixed; pointer-events: auto; min-width: 22px; padding: 0 3px; height: 22px; margin: -11px 0 0 -11px; border-radius: 11px 11px 11px 2px; background: #e0287d; color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 384px; overflow: auto; pointer-events: auto; background: var(--bg); border-left: 1px solid var(--line); container-type: size; }
   .panel.left { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--line); }
   .panel.bottom { top: auto; left: 0; width: auto; height: 45vh; border: 0; border-top: 1px solid var(--line); }
   .layer.side { position: absolute; }
   .layer.side .panel { position: absolute; inset: 0; width: auto; height: auto; }
-  .launcher { position: fixed; right: 16px; bottom: 16px; pointer-events: auto; background: #18181b; border-color: #18181b; color: #fff; font: 600 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; border-radius: 999px; padding: 8px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
-  .launcher:hover { background: #3f3f46; }
+  .launcher { position: fixed; right: 16px; bottom: 16px; pointer-events: auto; background: #1b1016; border-color: #1b1016; color: #ff8ac3; font: 600 14px/1.4 'CC Sans', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; border-radius: 999px; padding: 6px 14px 6px 10px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .launcher:hover { background: #3b2430; }
   [hidden] { display: none !important; }
-  header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .brand { font-weight: 700; flex: 1; white-space: nowrap; min-width: 0; display: flex; align-items: center; gap: 6px; }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--off-dot); }
-  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
-  button { font: inherit; color: var(--fg); background: var(--btn); border: 1px solid var(--btn-line); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
-  button:hover { background: var(--line); }
-  button.primary { background: #ff5ca8; border-color: #ff5ca8; color: #fff; font-weight: 600; }
-  button.primary:hover { background: #ff74b6; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 12px 14px 14px; background: var(--field); color: var(--field-fg); }
+  header .seg { order: 9; flex: 1 0 100%; margin-top: 10px; } header button.ghost { color: var(--field-fg); min-width: 34px; min-height: 34px; } header button.ghost:hover { background: rgba(0,0,0,.1); color: var(--field-fg); }
+  @container (max-height: 430px) { header { padding: 8px 10px; } header .brand span { display: none; } header .brand { flex: none; } header .seg { order: 0; flex: 1; margin: 0 6px; } }
+  .brand { font: 400 27px/1 'CC Brush', 'CC Sans', ui-sans-serif, system-ui, sans-serif; flex: 1; white-space: nowrap; min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .logo { flex: none; width: 38px; height: 38px; } .launcher .logo { width: 26px; height: 26px; }
+  button { font: inherit; color: var(--fg); background: var(--btn); border: 1.5px solid var(--btn-line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 1px; }
+  button:hover { background: var(--active); }
+  button.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); font-weight: 600; }
+  button.primary:hover { background: var(--ink); opacity: .88; }
   button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
   button.ghost:hover { color: var(--fg); background: var(--btn); }
-  section { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  section { padding: 14px; border-bottom: 1px solid var(--line); }
   section:last-child { border-bottom: 0; }
   .muted { color: var(--muted); }
-  .small { font-size: 11px; }
+  .small { font-size: 13px; }
   .row { display: flex; align-items: center; gap: 6px; }
   .between { justify-content: space-between; }
-  .sel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--sel); word-break: break-all; }
+  .sel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--sel); word-break: break-all; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .chip { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; background: var(--chip); color: var(--chip-fg); border-radius: 4px; padding: 1px 5px; }
+  .chip { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--chip); color: var(--chip-fg); border-radius: 4px; padding: 1px 5px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   td { padding: 5px 0; vertical-align: top; border-top: 1px solid var(--row); }
   td.k { color: var(--muted); width: 78px; padding-right: 8px; }
-  td.v { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; white-space: nowrap; }
+  td.v { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: nowrap; }
   .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; border: 1px solid var(--sw-line); }
-  .m { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; margin-top: 2px; white-space: normal; word-break: break-word; }
+  .m { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 12px; margin-top: 2px; white-space: normal; word-break: break-word; }
   .ok .m { color: var(--ok); } .off .m { color: var(--warn); } .info .m { color: var(--dim); }
   .ok .m::before { content: '✓ '; } .off .m::before { content: '⚠ '; }
-  .summary { margin-top: 8px; font-size: 11px; }
+  .summary { margin-top: 8px; font-size: 13px; }
   .summary b.off { color: var(--warn); } .summary b.ok { color: var(--ok); }
-  textarea { width: 100%; min-height: 56px; resize: vertical; font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--btn-line); border-radius: 8px; padding: 8px; margin-top: 8px; }
+  textarea { width: 100%; min-height: 56px; resize: vertical; font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--btn-line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; border-width: 1.5px; }
   textarea:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
   .note { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--row); cursor: pointer; }
   .note:first-of-type { border-top: 0; }
-  .note .n { flex: none; width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 10.5px; display: grid; place-items: center; }
+  .note .n { flex: none; width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: #e0287d; color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
   .note .body { flex: 1; min-width: 0; }
   .note .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tok { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; padding: 2px 0; }
-  .plain .tok { font-family: inherit; font-size: 12px; }
+  .tok { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 0; }
+  .plain .tok { font-family: inherit; font-size: 13.5px; }
   .tok .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok .val { color: var(--muted); }
-  h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #34d399; color: #062b1d; font-weight: 600; padding: 8px 14px; border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  h4 { margin: 10px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1b1016; color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity .2s; }
   .toast.show { opacity: 1; }
-  .note.active { background: var(--active); margin: 0 -12px; padding: 6px 12px; }
+  .note.active { background: var(--active); margin: 0 -14px; padding: 6px 14px; }
   .note.resolved .n { background: var(--off-dot); }
   .note.resolved .t { opacity: .6; }
   .thread { background: var(--thread); }
-  .npin { width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: #ff5ca8; color: #fff; font-weight: 700; font-size: 10.5px; display: grid; place-items: center; }
+  .npin { width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: #e0287d; color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
   .npin.resolved { background: var(--off-dot); }
   .nbody { margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
   .reply { margin-top: 10px; padding-left: 10px; border-left: 2px solid var(--btn-line); white-space: pre-wrap; word-break: break-word; }
-  .badge { font-size: 10px; font-weight: 600; color: var(--blue); border: 1px solid var(--blue); border-radius: 999px; padding: 0 5px; }
-  .spec { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
-  input.name { width: 100%; font: inherit; color: var(--fg); background: var(--input); border: 1px solid #ff5ca8; border-radius: 8px; padding: 7px 8px; margin-top: 10px; }
+  .badge { font-size: 12px; font-weight: 600; color: var(--blue); border: 1px solid var(--blue); border-radius: 999px; padding: 0 5px; }
+  .spec { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  input.name { width: 100%; font: inherit; color: var(--fg); background: var(--input); border: 1px solid #e0287d; border-radius: 10px; padding: 9px 12px; margin-top: 10px; }
   input.name:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
   .mode.on { color: var(--ok); font-weight: 600; }
   .btnlink { color: var(--blue); padding: 4px 8px; }
-  button.link { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; }
+  button.link, button.link:hover { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; }
   button:disabled { opacity: .5; cursor: default; }
-  kbd { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; background: var(--btn); border: 1px solid var(--btn-line); border-radius: 4px; padding: 0 4px; }
+  kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--btn); border: 1px solid var(--btn-line); border-radius: 4px; padding: 0 4px; }
   `;
 
   const host = doc.createElement('crystalclear-root');
@@ -487,13 +499,13 @@
   const sr = host.attachShadow({ mode: 'open' });
   sr.innerHTML = `<style>${STYLE}</style>
     <div class="layer">
-      <div class="mbox"></div><div class="pbox"></div><div class="label"></div>
+      <div class="dim"></div><div class="mbox"></div><div class="pbox"></div><div class="label"></div>
       <div class="pbox b"></div><div class="label b"></div>
-      <div class="hls"></div><div class="pins"></div>
+      <div class="hls"></div><div class="pins"></div><div class="act"></div>
       <aside class="panel"></aside>
       <div class="toast"></div>
     </div>
-    <button class="launcher" hidden>◎ Comments</button>`;
+    <button class="launcher" hidden><img class="logo" src="${LOGO}" alt="">Comments</button>`;
   const $ = s => sr.querySelector(s);
 
   // In the viewer the prototype runs in a frame and the panel lives beside it, in the outer page.
@@ -506,10 +518,17 @@
     sideLayer.appendChild($('.panel'));
     shell.document.getElementById('cc-side').replaceChildren(sideHost);
   }
-  const hlsEl = $('.hls'), pboxB = $('.pbox.b'), labelB = $('.label.b');
+  const hlsEl = $('.hls'), actEl = $('.act'), dimEl = $('.dim'), pboxB = $('.pbox.b'), labelB = $('.label.b');
   const mbox = $('.mbox'), pbox = $('.pbox'), label = $('.label'), pinsEl = $('.pins'), panel = (sideLayer || sr).querySelector('.panel'), toastEl = $('.toast'), launcher = $('.launcher');
   launcher.addEventListener('click', () => api.toggle());
   root.appendChild(host);
+
+  // Same lettering as the website. Without it (or if the site blocks fonts) the system font is used.
+  if (CFG?.api) for (const d of new Set([doc, shell?.document || doc])) {
+    for (const [name, file, weight] of [['CC Sans', 'hanken-grotesk', '100 900'], ['CC Brush', 'caveat-brush', '400']]) {
+      new d.defaultView.FontFace(name, `url(${CFG.api}/fonts/${file}.woff2)`, { weight }).load().then(face => d.fonts.add(face)).catch(() => {});
+    }
+  }
 
   // The page and the panel sit side by side: the page gets narrower instead of being covered.
   function layout() {
@@ -525,7 +544,7 @@
     panel.classList.toggle('left', left && !narrow);
     const edge = !state.visible ? '' : narrow ? 'margin-bottom' : left ? 'margin-left' : 'margin-right';
     for (const m of ['margin-left', 'margin-right', 'margin-bottom']) {
-      if (m === edge) root.style.setProperty(m, narrow ? '45vh' : '360px', 'important'); else root.style.removeProperty(m);
+      if (m === edge) root.style.setProperty(m, narrow ? '45vh' : '384px', 'important'); else root.style.removeProperty(m);
     }
   }
 
@@ -781,17 +800,60 @@
     return { status: 'off', near: far ? '' : f.nearSwatch, text: `not one of the site’s ${NOUN[f.prop] || 'sizes'}${closest ? `, closest is ${closest}` : ''}` };
   }
   const swatch = c => (c ? `<span class="sw" style="background:${c}"></span>` : '');
+  /* Trying one of the site's colors: painted on this screen only, and undone as soon as the selection moves on. */
+  const TRY = { color: 'color', background: 'background-color', border: 'border-color' };
+  let trying = null; // { el, attr, set: { background: { from, to, css, name } } }
+  function paint(on) {
+    const { el, attr, set } = trying;
+    if (attr == null) el.removeAttribute('style'); else el.setAttribute('style', attr);
+    if (on === null) return;
+    el.style.setProperty('transition', 'none', 'important');
+    if (on) for (const [prop, t] of Object.entries(set)) el.style.setProperty(TRY[prop], t.css, 'important');
+  }
+  function stopTrying() { if (trying) { paint(null); trying = null; } }
+  // Measure the page as it really is, not as it looks while trying a color.
+  function asIs(fn) {
+    if (!trying) return fn();
+    paint(false);
+    try { return fn(); } finally { paint(true); }
+  }
+  function tryColor(prop, css, name, to) {
+    const el = state.locked;
+    if (!el) return;
+    if (!trying) trying = { el, attr: el.getAttribute('style'), set: {} };
+    const from = trying.set[prop]?.from || analyze(el).find(f => f.prop === prop && f.swatch)?.value.replace(/^\S+px /, '');
+    if (css) trying.set[prop] = { from, to, css, name }; else delete trying.set[prop];
+    if (Object.keys(trying.set).length) paint(true); else stopTrying();
+    render();
+    panel.querySelector(`[data-act="try"][data-prop="${prop}"]${css ? '[aria-pressed="true"]' : ''}`)?.focus({ preventScroll: true });
+  }
+  const colorName = names => names[0].replace(/^--/, '').replace(/^colou?r-/, '').replace(/-/g, ' ');
+  function siteColors(near) {
+    const out = [];
+    for (const t of T.color) if (!out.some(o => colorDist(o.rgba, t.rgba) <= 3)) out.push(t);
+    return out.sort((a, b) => colorDist(near, a.rgba) - colorDist(near, b.rgba)).slice(0, 10)
+      .map(t => ({ css: cssColor(t.rgba), hex: hex(t.rgba), name: colorName(rankNames(T.color.filter(o => colorDist(o.rgba, t.rgba) <= 3))) }));
+  }
+  function tryHtml(f) {
+    const now = trying?.set[f.prop];
+    if (!state.locked || state.openNote || state.compare || !TRY[f.prop] || !f.swatch || !T.color.length || (!now && f.status !== 'off')) return '';
+    const list = siteColors(toRGBA(now ? now.from.split(' ')[0] : f.swatch));
+    return `<div class="try"><span class="muted">Try the site’s colors</span><span class="sws">${list.map(c => `<button data-act="try" data-prop="${f.prop}" data-css="${c.css}" data-name="${esc(c.name)}" data-hex="${c.hex}" aria-pressed="${now?.css === c.css}" aria-label="Try ${esc(c.name)}" title="${esc(c.name)} ${c.hex}" style="background:${c.css}"></button>`).join('')}</span>
+      ${now ? `<span><b>Trying ${esc(now.name)}</b>, was ${esc(now.from)}. <button class="link" data-act="untry" data-prop="${f.prop}">Put it back</button></span><span class="muted">Only on your screen. Press Comment to suggest it.</span>` : ''}</div>`;
+  }
+  const suggestion = () => Object.entries(trying?.set || {}).map(([prop, t]) => `Change the ${labelOf(prop).toLowerCase()} to ${t.name} (${t.to})`).join('\n');
+
   function plainRows(F) {
     return F.map(f => {
       const v = verdict(f);
-      return `<tr class="${v.status}"><td class="k">${esc(labelOf(f.prop))}</td><td class="v">${swatch(f.swatch)}${esc(plainValue(f.prop, f.value))}${v.text ? `<span class="m">${esc(v.text)}${v.near ? ` ${swatch(v.near)}` : ''}</span>` : ''}</td></tr>`;
+      return `<tr class="${v.status}"><td class="k">${esc(labelOf(f.prop))}</td><td class="v">${swatch(f.swatch)}${esc(plainValue(f.prop, f.value))}${v.text ? `<span class="m">${esc(v.text)}${v.near ? ` ${swatch(v.near)}` : ''}</span>` : ''}${tryHtml(f)}</td></tr>`;
     }).join('');
   }
   const styleName = name => (state.tech ? name : name.replace(/^--/, '').replace(/-/g, ' '));
   const techToggle = () => `<button class="link small" data-act="tech" style="margin-top:8px">${state.tech ? 'Hide' : 'Show'} code details</button>`;
 
   function findingRows(F) {
-    return F.map(f => `<tr class="${f.status}"><td class="k">${esc(f.prop)}</td><td class="v">${f.swatch ? `<span class="sw" style="background:${f.swatch}"></span>` : ''}${esc(f.value)}${f.match ? `<span class="m">${f.nearSwatch ? `<span class="sw" style="background:${f.nearSwatch}"></span>` : ''}${esc(f.match)}</span>` : ''}</td></tr>`).join('');
+    return F.map(f => `<tr class="${f.status}"><td class="k">${esc(f.prop)}</td><td class="v">${f.swatch ? `<span class="sw" style="background:${f.swatch}"></span>` : ''}${esc(f.value)}${f.match ? `<span class="m">${f.nearSwatch ? `<span class="sw" style="background:${f.nearSwatch}"></span>` : ''}${esc(f.match)}</span>` : ''}${tryHtml(f)}</td></tr>`).join('');
   }
 
   // Shared mode needs a display name before you can post.
@@ -908,9 +970,9 @@
       html += renderCompare(open);
     } else if (!el) {
       if (!open) html += `<section class="tips muted">${state.inspecting
-        ? `<div><b>Click</b> anything on the page to comment on it.</div>
-          <div><b>Double-click a word</b> to point out a typo.</div>
-          <div><b>Shift-click</b> a second thing to compare the two.</div>
+        ? `<div class="tip"><b>Click</b><span>anything on the page to comment on it</span></div>
+          <div class="tip"><b>Double-click</b><span>a word in a sentence to point out a typo</span></div>
+          <div class="tip"><b>⇄ Compare</b><span>shows up beside whatever you click, to compare it with something else</span></div>
           <div class="small">Want to move around the site? Switch to <b>Browse</b> above, or press <kbd>Esc</kbd>.</div>`
         : '<div><b>You’re browsing.</b> Links, menus and buttons work as usual.</div><div>Found something? Switch to <b>Comment</b> above.</div>'}</section>`;
     } else {
@@ -984,7 +1046,11 @@
     </section>`;
   }
 
+  // Our own practice site has a link back to the start, which works even while clicks make comments.
+  const onExample = () => !!CFG?.api && PAGE.startsWith(`${CFG.api}/example/`);
+
   function render() {
+    if (trying && (trying.el !== state.locked || state.openNote || state.compare || state.picking || state.quote)) stopTrying();
     const keepScroll = panel.scrollTop;
     const a = panel.getRootNode().activeElement;
     const field = a && a.dataset ? a.dataset.field : null;
@@ -993,15 +1059,15 @@
       ? `<span class="mode on">● Shared</span>${me.name ? ` <span class="muted">· You’re ${esc(me.name)}</span> <button class="link" data-act="rename">change</button>` : ''}`
       : '<span class="mode">Only you can see these comments</span>';
     panel.innerHTML = `<header>
-        <span class="brand"><span class="dot ${state.inspecting ? 'on' : ''}"></span>Crystal Clear</span>
+        <span class="brand"><img class="logo" src="${LOGO}" alt=""><span>Crystal Clear</span></span>
         <span class="seg" role="group" aria-label="What clicking the page does"><button data-act="comment-mode" aria-pressed="${state.inspecting}" title="Click things on the page to comment on them">Comment</button><button data-act="browse-mode" aria-pressed="${!state.inspecting}" title="Use the page as usual: follow links, open menus">Browse</button></span>
         <button class="ghost" data-act="theme" title="Switch to ${panelTheme() === 'dark' ? 'light' : 'dark'} mode">${panelTheme() === 'dark' ? '☾' : '☀'}</button>
         <button class="ghost" data-act="side" title="Move panel">⇆</button>
         <button class="ghost" data-act="close" title="${CFG?.embed ? 'Hide' : 'Close (click the bookmark again to reopen)'}">✕</button>
       </header>
-      <section class="muted small" style="padding-top:6px;padding-bottom:6px">
+      <section class="muted small">
         <div>${mode}</div>
-        <div class="row" style="margin-top:6px">${CFG?.embed ? `<button data-act="share">Copy link to share</button><a class="btnlink" href="${esc(`${CFG.api}/p/${CFG.key}`)}" target="_blank" rel="noreferrer">All comments ↗</a>` : ''}<button class="ghost" data-act="view">${state.view === 'tokens' ? '← Back' : 'Site styles'}</button></div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap">${CFG?.embed ? `<button data-act="share">Copy link to share</button><a class="btnlink" href="${esc(`${CFG.api}/p/${CFG.key}`)}" target="_blank" rel="noreferrer">All comments ↗</a>` : ''}<button class="ghost" data-act="view">${state.view === 'tokens' ? '← Back' : 'Site styles'}</button></div>
         ${backendInfo.error ? `<div style="color:var(--warn)">${esc(backendInfo.error)}</div>` : ''}
       </section>
       ${state.view === 'tokens' ? renderTokens() : renderInspect()}`;
@@ -1053,10 +1119,16 @@
     if (comp.name || comp.source) lines.push(`- component: ${[comp.name && `<${comp.name}>`, comp.source].filter(Boolean).join(' ')}`);
     return { lines, offCount: 0, note };
   }
-  const exportSelection = note => state.quote ? exportQuote(state.locked, state.quote, note) : (state.compare ? exportCompare(state.locked, state.compare, note) : exportElement(state.locked, note));
+  const exportSelection = draft => asIs(() => {
+    const ex = measureSelection([draft, suggestion()].filter(Boolean).join('\n'));
+    for (const [prop, t] of Object.entries(trying?.set || {})) ex.lines.push(`- change ${prop}: ${t.from} → ${t.to} (${T.color.filter(c => cssColor(c.rgba) === t.css).map(c => c.name).slice(0, 2).join(' · ')})`);
+    return ex;
+  });
+  const measureSelection = note => state.quote ? exportQuote(state.locked, state.quote, note) : (state.compare ? exportCompare(state.locked, state.compare, note) : exportElement(state.locked, note));
 
   // Re-measure live elements so the export reflects the current deploy.
-  function noteExport(n) {
+  const noteExport = n => asIs(() => measureNote(n));
+  function measureNote(n) {
     const el = noteEls.get(n.id), b = noteElsB.get(n.id);
     const base = !missing(n) ? (n.quote ? exportQuote(el, n.quote, n.body) : n.compare ? exportCompare(el, b, n.body) : exportElement(el, n.body)) : { lines: [...n.spec, textGone(n) ? '- (this text has changed since the note was made; it may already be fixed)' : '- (element not found on current page; values from when the note was made)'], note: n.body };
     return { ...base, id: n.id, author: n.author_name, status: n.status, replies: n.replies };
@@ -1119,6 +1191,16 @@
     render();
     focusDraft();
   }
+  function pickSecond() {
+    setMode(true);
+    lastHover = null;
+    Object.assign(state, { picking: true, compare: null, hovered: null, quote: null, range: null });
+    render();
+  }
+  actEl.addEventListener('click', e => {
+    const act = e.target.closest('button')?.dataset.act;
+    if (act === 'compare') pickSecond(); else if (act === 'cancel') stopCompare();
+  });
   const stopCompare = () => { state.compare = null; state.picking = false; state.hovered = null; render(); };
   const parentOf = el => (el?.parentElement && el.parentElement !== root ? el.parentElement : null);
   function selectParent(isB) {
@@ -1180,10 +1262,12 @@
       case 'close': api.toggle(); break;
       case 'parent': selectParent(false); break;
       case 'parent-b': selectParent(true); break;
-      case 'compare': lastHover = null; setMode(true); state.picking = true; state.hovered = null; render(); break;
+      case 'compare': pickSecond(); break;
       case 'tech': state.tech = !state.tech; store.set('crystalclear:tech', state.tech); render(); break;
       case 'swap': [state.locked, state.compare] = [state.compare, state.locked]; render(); break;
       case 'stop-compare': stopCompare(); break;
+      case 'try': tryColor(btn.dataset.prop, btn.getAttribute('aria-pressed') === 'true' ? '' : btn.dataset.css, btn.dataset.name, btn.dataset.hex); break;
+      case 'untry': tryColor(btn.dataset.prop, ''); break;
       case 'unlock': state.locked = null; state.quote = null; state.range = null; render(); break;
       case 'close-thread': closeThread(); break;
       case 'toggle-resolved': state.showResolved = !state.showResolved; render(); break;
@@ -1196,7 +1280,7 @@
         const el = state.locked;
         if (!el || !ensureName()) break;
         const b = state.compare, quote = state.quote, range = state.range;
-        const ex = exportSelection(state.draft.trim());
+        const tried = !!trying, ex = exportSelection(state.draft.trim());
         const note = await run(() => backend.add({
           selector: selectorFor(el), element_text: textOf(el), body: ex.note, spec: ex.lines,
           compare: b ? { selector: selectorFor(b), element_text: textOf(b) } : null,
@@ -1210,7 +1294,7 @@
         if (quote) noteRanges.set(note.id, range);
         state.locked = null; state.compare = null; state.quote = null; state.range = null; state.draft = '';
         render();
-        toast(`Comment ${numberOf(note)} added`);
+        toast(`Comment ${numberOf(note)} added${tried ? '. The page is back to how it was' : ''}`);
         break;
       }
       case 'reply': {
@@ -1280,22 +1364,40 @@
 
   const ours = e => e.composedPath().includes(host);
   const targetOf = e => { const t = e.composedPath()[0]; return t && t.nodeType === 1 ? t : e.target; };
+  const itemOf = t => {
+    const el = t.closest?.('button,a,[role=button],img,picture,video,svg');
+    return el && !(el.tagName === 'A' && getComputedStyle(el).display === 'inline') ? el : null;
+  };
   let lastHover = null;
 
   function onMove(e) {
     if (!state.visible || !state.inspecting || (state.locked && !state.picking) || state.openNote || ours(e)) return;
-    const t = targetOf(e);
+    const t = homeLink(e) ? null : targetOf(e);
     if (t === lastHover) return;
     lastHover = t;
     state.hovered = t === root || t === doc.body || t === state.locked ? null : t;
     if (state.view === 'inspect') render(); // don't clobber the token paste box
   }
+  const homeLink = e => onExample() && targetOf(e).closest?.('[data-cc-home]');
   function block(e) {
+    if (!ours(e) && homeLink(e)) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (e.type === 'click' && okToLeave()) (shell || window).location.assign(`${CFG.api}/`);
+      return;
+    }
     if (!state.visible || !state.inspecting || letThrough || ours(e)) return;
     e.stopImmediatePropagation();
     // Let the browser select text by dragging, except where pressing does something else.
     const press = e.type === 'pointerdown' || e.type === 'mousedown';
     if (!press || e.button !== 0 || e.shiftKey || state.picking || targetOf(e).closest?.('input,select,textarea,button,summary,label,video,audio,[contenteditable]')) e.preventDefault();
+    // Double-clicking a button, menu link or picture means the whole thing; in running text it means the word.
+    const item = e.detail > 1 && !state.picking && itemOf(targetOf(e));
+    if (item && (e.type === 'dblclick' || e.type === 'click')) {
+      getSelection()?.removeAllRanges();
+      if (state.locked !== item || state.quote) lock(item);
+      actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop');
+      return;
+    }
     if (e.type === 'dblclick' && !state.quote) { const w = wordAt(e.clientX, e.clientY); if (w) highlight(w); return; }
     if (e.type !== 'click') return;
     const sel = getSelection();
@@ -1343,8 +1445,8 @@
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       const g = p => parseFloat(cs.getPropertyValue(p)) || 0;
-      const [mt, mr, mb, ml] = ['top', 'right', 'bottom', 'left'].map(s => Math.max(0, g('margin-' + s)));
-      const [pt, pr, pb, pl] = ['top', 'right', 'bottom', 'left'].map(s => g('padding-' + s) + g(`border-${s}-width`));
+      const [mt, mr, mb, ml] = ['top', 'right', 'bottom', 'left'].map(s => (state.tech ? Math.max(0, g('margin-' + s)) : 0));
+      const [pt, pr, pb, pl] = ['top', 'right', 'bottom', 'left'].map(s => (state.tech ? g('padding-' + s) + g(`border-${s}-width`) : 0));
       Object.assign(mbox.style, { display: 'block', left: r.left - ml + 'px', top: r.top - mt + 'px', width: r.width + ml + mr + 'px', height: r.height + mt + mb + 'px', borderWidth: `${mt}px ${mr}px ${mb}px ${ml}px` });
       Object.assign(pbox.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderWidth: `${pt}px ${pr}px ${pb}px ${pl}px` });
       pbox.classList.toggle('locked', !!state.locked);
@@ -1369,6 +1471,38 @@
       put(labelB, r, bUpper);
       put(label, a, !bUpper);
     } else { pboxB.style.display = labelB.style.display = 'none'; }
+    // Picking the second thing: the page dims, and only the first pick and whatever is hovered stay lit.
+    dimEl.classList.toggle('on', state.picking && !!el);
+    pinsEl.style.opacity = state.picking ? '.25' : '';
+    let hot = false;
+    if (state.picking && el) {
+      const hole = (node, grow) => {
+        const r = node.getBoundingClientRect(), x = r.left - grow, y = r.top - grow, w = r.width + grow * 2, h = r.height + grow * 2;
+        const c = Math.min(w / 2, h / 2, (parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0) + grow);
+        return `M${x + c} ${y}h${w - 2 * c}a${c} ${c} 0 0 1 ${c} ${c}v${h - 2 * c}a${c} ${c} 0 0 1 ${-c} ${c}h${2 * c - w}a${c} ${c} 0 0 1 ${-c} ${-c}v${2 * c - h}a${c} ${c} 0 0 1 ${c} ${-c}z`;
+      };
+      let path = `M0 0H${innerWidth}V${innerHeight}H0Z`;
+      const rb = b?.isConnected && b.getBoundingClientRect();
+      // Lighting up a whole section would undo the dimming, so big areas only get the outline.
+      hot = !!rb && rb.width * rb.height < innerWidth * innerHeight * .4;
+      const nested = hot && (el.contains(b) || b.contains(el)); // overlapping holes would cancel out
+      if (!nested || !b.contains(el)) path += hole(el, 4);
+      if (hot && !(nested && el.contains(b))) path += hole(b, 4);
+      const clip = `path(evenodd, "${path}")`;
+      if (dimEl._last !== clip) { dimEl.style.clipPath = clip; dimEl._last = clip; }
+      if (hot) pboxB.style.borderRadius = getComputedStyle(b).borderRadius;
+    }
+    if (!hot) pboxB.style.borderRadius = '';
+    pboxB.classList.toggle('hot', hot);
+    // the Compare button, right under what is selected
+    const near = state.locked?.isConnected && !state.compare && !state.openNote && !state.quote ? state.locked.getBoundingClientRect() : null;
+    const say = !near ? '' : state.picking ? `<span>${state.hovered ? 'Click to compare with this' : 'Now click the other one'}</span><button class="quiet" data-act="cancel">Cancel</button>` : '<button data-act="compare">⇄ Compare</button>';
+    if (actEl._last !== say) { actEl.innerHTML = say; actEl._last = say; }
+    if (near) {
+      const gap = state.picking ? 32 : 10; // leaves room for the A label
+      const y = near.bottom + gap + 40 < innerHeight ? near.bottom + gap : Math.max(8, Math.min(innerHeight - 48, near.top - 72));
+      Object.assign(actEl.style, { display: 'flex', left: Math.max(6, Math.min(innerWidth - actEl.offsetWidth - 6, near.left)) + 'px', top: Math.max(8, y) + 'px' });
+    } else actEl.style.display = 'none';
     // highlighted words
     const marks = state.notes.filter(n => n.quote && n.status === 'open' && n.id !== state.openNote).map(n => [noteRanges.get(n.id), '']);
     if (state.quote) marks.push([state.range, ' on']);
@@ -1399,6 +1533,7 @@
   const api = {
     toggle() {
       state.visible = !state.visible;
+      if (!state.visible) stopTrying();
       // Installed on the site: leave a button to reopen. Bookmark: hide everything, clicking it again reopens.
       if (CFG?.embed) { layerEl.hidden = !state.visible; launcher.hidden = state.visible; }
       else host.style.setProperty('display', state.visible ? 'block' : 'none', 'important');
@@ -1408,6 +1543,7 @@
       else { state.hovered = null; state.locked = null; state.compare = null; state.quote = null; state.range = null; state.picking = false; state.openNote = null; }
     },
     destroy() {
+      stopTrying();
       cancelAnimationFrame(raf); mo.disconnect(); clearInterval(poll);
       removeEventListener('dragstart', noDrag, true);
       removeEventListener('pointermove', onMove, true);

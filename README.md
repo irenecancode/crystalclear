@@ -1,6 +1,6 @@
 # Crystal Clear (prototype)
 
-Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note, Shift-click a second one to compare the two, or double-click a word (or drag across a phrase) to comment on the text itself. Everyone with the project link sees the same notes and threads, and **Copy for AI** gives you a compact markdown spec to paste into Claude Code or Cursor.
+Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note, press **Compare** beside it to compare it with another, try the site's own colors on it live, or double-click a word (or drag across a phrase) to comment on the text itself. Everyone with the project link sees the same notes and threads, and **Copy for AI** gives you a compact markdown spec to paste into Claude Code or Cursor.
 
 ## Repo layout
 
