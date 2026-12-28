@@ -10,6 +10,7 @@ export const CORS: Record<string, string> = {
 
 export const json = (data: unknown, status = 200) => Response.json(data, { status, headers: CORS });
 export const err = (message: string, status = 400) => json({ error: message }, status);
+export const viewOnly = () => err('This link is for viewing only', 403);
 export const preflight = () => new Response(null, { status: 204, headers: CORS });
 
 export const authorOf = (req: Request) => {

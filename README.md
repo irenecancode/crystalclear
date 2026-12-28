@@ -1,6 +1,6 @@
 # Crystal Clear (prototype)
 
-Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note, press **Compare** beside it to compare it with another, try the site's own colors on it live, or double-click a word (or drag across a phrase) to comment on the text itself. Everyone with the project link sees the same notes and threads, and **Copy for AI** gives you a compact markdown spec to paste into Claude Code or Cursor.
+Hover any element on a live site to see its real color, radius, spacing and type, checked against that site's own design tokens (CSS custom properties). Click an element to leave a note, press **Compare** beside it to compare it with another, try the site's own colors on it live, or double-click a word (or drag across a phrase) to comment on the text itself. Everyone with the project link sees the same notes and threads. The **⋯** button exports in two formats: a PDF for people (pictures of the page with each comment marked) and compact text for Claude Code or Cursor, which costs far fewer tokens than the PDF.
 
 ## Repo layout
 
@@ -24,7 +24,7 @@ PORT=3077 npm run dev                      # also rebuilds the overlay
 
 1. Open http://localhost:3077 and create a project.
 2. The prototype opens in the viewer with the overlay on. Select an element and add a note.
-3. **Copy link to share** in the panel gives collaborators the same view.
+3. **Share** in the panel gives collaborators the same view.
 
 ### Three ways to open the overlay
 
@@ -45,6 +45,9 @@ PORT=3077 npm run dev                      # also rebuilds the overlay
 ## How sharing works (for now)
 
 - **No accounts.** The project's `share_key` (in its URL) is the password. Anyone holding it can read, add, reply to and resolve notes.
+- **View-only link.** Each project also has a `view_key`. It opens the same prototype and notes, but every write returns 403 and `share_key` is never sent to it.
+- **Drawings and stickers** are notes with a `mark`. Positions are fractions of the element they sit on, so they follow it across layouts. Stickers (`web/public/stickers`, each with a `-dark` version) never count as comments; only their author can move, resize or remove them.
+- **Agents.** `GET /api/p/:key/agent` is every open note as short plain text (`?all=1` adds the done ones), with the commands to reply. Share > Invite an AI agent copies a message pointing to it.
 - The install line never contains the key, so it is safe to commit. The key only travels in the comment link, and is kept in `sessionStorage` for that tab. It is visible to the prototype's own scripts and analytics.
 - Each browser gets a random author id and a display name. Only the author can edit or delete their own note.
 - Shared notes refresh about every 4 seconds (polling, not real-time yet).

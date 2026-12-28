@@ -2,6 +2,7 @@ import { Logo } from '../../logo';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import { listNotes, projectByKey } from '@/lib/db';
+import { drawnAs, isSticker } from '@/lib/mark';
 import { canView, viewUrl } from '@/lib/view';
 import { Bookmarklet, CopyButton, CopyField, OpenButton } from './client';
 
@@ -25,25 +26,25 @@ export default async function ProjectPage({ params }: { params: Promise<{ key: s
 
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
-  const notes = await listNotes(project.id);
+  const notes = (await listNotes(project.id)).filter(n => !isSticker(n)); // stickers only make sense on the page itself
   const byPage = new Map<string, Note[]>();
   for (const n of notes) byPage.set(n.page_url, [...(byPage.get(n.page_url) ?? []), n]);
   const open = notes.filter(n => n.status === 'open').length;
 
   const snippet = `<script src="${origin}/embed.js" async></script>`;
-  const easyUrl = canView(project.site_url) ? viewUrl(project.share_key) : '';
+  const easyUrl = canView(project.site_url) ? viewUrl(key) : '';
   // Open a page's notes in the viewer when we can, so the pins are visible.
   const pageLink = (page: string) => {
     try {
       const u = new URL(page);
-      if (easyUrl && u.origin === new URL(project.site_url!).origin) return viewUrl(project.share_key, u.pathname);
+      if (easyUrl && u.origin === new URL(project.site_url!).origin) return viewUrl(key, u.pathname);
     } catch { /* fall through to the plain address */ }
     return page;
   };
   let commentUrl = '';
   if (project.site_url) {
     const u = new URL(project.site_url);
-    u.searchParams.set('cc', project.share_key);
+    u.searchParams.set('cc', key);
     commentUrl = u.toString();
   }
   // The project key is left out on purpose: this ends up in the prototype's repo.
@@ -67,16 +68,19 @@ It does nothing for regular visitors. It only loads when the page is opened with
         {open} open · {notes.length - open} done · {byPage.size} page{byPage.size === 1 ? '' : 's'}
       </p>
 
-      {easyUrl && (
+      {!project.can_comment && <p>This link is for viewing only.{easyUrl && <> <a href={easyUrl}>Open the prototype with its comments</a></>}</p>}
+
+      {project.can_comment && easyUrl && (
         <section className="card">
           <h2>Share to comment</h2>
           <p>Anyone who opens this link can click anything and leave a comment. Nothing to install, no sign-up.</p>
           <CopyField label="Comment link" value={easyUrl} />
+          <CopyField label="View-only link" value={viewUrl(project.view_key)} />
           <p style={{ margin: '12px 0 0' }}><OpenButton href={easyUrl} /></p>
         </section>
       )}
 
-      {commentUrl && (
+      {project.can_comment && commentUrl && (
         <details className="card" open={!easyUrl}>
           <summary>{easyUrl ? 'Needs a login, or looks broken? Add one line to your site' : 'Add one line to your site'}</summary>
           <ol className="steps" style={{ marginTop: 12 }}>
@@ -94,24 +98,24 @@ It does nothing for regular visitors. It only loads when the page is opened with
         </details>
       )}
 
-      <details className="card" open={!commentUrl}>
+      {project.can_comment && <details className="card" open={!commentUrl}>
         <summary>Can&apos;t edit the site? Use a bookmark instead</summary>
         <p style={{ marginTop: 12 }}>This works on most sites without changing them, but each person has to add the bookmark in their own browser.</p>
         <ol className="steps">
           <li>Show your bookmarks bar, the strip under the address bar. In Chrome, press <code>⌘ Shift B</code> (<code>Ctrl Shift B</code> on Windows)</li>
           <li>
             Drag this button up onto that bar
-            <div style={{ marginTop: 8 }}><Bookmarklet origin={origin} shareKey={project.share_key} label={`◎ ${project.name}`} /></div>
+            <div style={{ marginTop: 8 }}><Bookmarklet origin={origin} shareKey={key} label={`◎ ${project.name}`} /></div>
           </li>
           <li>Open your prototype and click the new bookmark</li>
         </ol>
         <p className="small" style={{ marginBottom: 0 }}>Collaborators can get the button from this page:</p>
-        <CopyField label="Project page link" value={`${origin}/p/${project.share_key}`} />
-      </details>
+        <CopyField label="Project page link" value={`${origin}/p/${key}`} />
+      </details>}
 
       <section className="card">
         <h2>Comments</h2>
-        {!notes.length && <div className="empty">No comments yet. Open the link above, then click anything to add one.</div>}
+        {!notes.length && <div className="empty">No comments yet. {project.can_comment && 'Open the link above, then click anything to add one.'}</div>}
         {[...byPage].map(([page, list]) => (
           <div className="page" key={page}>
             <h3><a href={pageLink(page)} target="_blank" rel="noreferrer">{page}</a></h3>
@@ -120,9 +124,10 @@ It does nothing for regular visitors. It only loads when the page is opened with
                 <span className="n">{i + 1}</span>
                 <div className="body">
                   {n.quote && <div className="muted">{n.quote.before}<mark>{n.quote.text}</mark>{n.quote.after}</div>}
-                  <div>{n.body || <span className="muted">(no comment)</span>}</div>
+                  <div>{n.body || <span className="muted">{n.mark ? '(a drawing)' : '(no comment)'}</span>}</div>
                   <div className="meta">
-                    {n.author_name} {n.author_kind === 'agent' && <span className="badge agent">agent</span>} · {ago(n.created_at)}
+                    {n.author_name} {n.author_kind === 'agent' && <span className="badge agent">AI</span>} · {ago(n.created_at)}
+                    {n.mark && ` · drew: ${drawnAs(n.mark)}`}
                     {n.status === 'resolved' && ' · done'}
                     {n.off_count > 0 && <span style={{ color: 'var(--warn)' }}> · {n.off_count} {n.off_count === 1 ? 'value doesn’t' : 'values don’t'} match the site&apos;s styles</span>}
                   </div>
@@ -138,7 +143,7 @@ It does nothing for regular visitors. It only loads when the page is opened with
                   {(n.replies as Reply[]).map(r => (
                     <div className="reply" key={r.id}>
                       <div>{r.body}</div>
-                      <div className="meta">{r.author_name} {r.author_kind === 'agent' && <span className="badge agent">agent</span>} · {ago(r.created_at)}</div>
+                      <div className="meta">{r.author_name} {r.author_kind === 'agent' && <span className="badge agent">AI</span>} · {ago(r.created_at)}</div>
                     </div>
                   ))}
                 </div>

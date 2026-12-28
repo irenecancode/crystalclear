@@ -1,6 +1,6 @@
 // Claude reads an image as 28 × 28 pixel squares, one token each, so a 1920 × 1080 screenshot is 69 × 39 = 2,691 tokens.
 // https://platform.claude.com/docs/en/build-with-claude/vision
-// COPIED is what "Copy for AI" wrote for these two comments on /example (about 1,100 characters).
+// COPIED is what "Copy for your AI tool" wrote for these two comments on /example (about 1,100 characters).
 // Its token count is an estimate at 2.4 characters per token, which is on the high side.
 const COPIED = `## UI feedback — https://good-dog-bakery.vercel.app/ (viewport 1920×1080)
 Tokens detected: 17 tokens · 6 colors · 5 spacing · 1 radius · 5 type · 0 fonts · 0 shadows. ✓ = matches a token, ⚠ = off-token.

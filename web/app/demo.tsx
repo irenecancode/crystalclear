@@ -47,6 +47,7 @@ export function Demo() {
   const [comments, setComments] = useState<Note[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
   const p = PICKS[pick];
+  const off = p.rows.filter(r => r[2] && r[2] !== 'ok').length;
 
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(0);
@@ -240,9 +241,12 @@ export function Demo() {
           <button type="button" className="d-post" data-el="post" onClick={() => { if (!text.trim()) { box.current?.focus(); return; } setComments(c => [...c, { on: pick, text: text.trim(), who: 'You' }]); setText(''); }}>Comment</button>
           </>}
           {p.rows.length > 0 && (
-            <table><tbody>{p.rows.map(([k, v, note]) => (
-              <tr key={k}><td>{k}</td><td className={note && note !== 'ok' ? 'off' : note}>{v}{note && <small>{note === 'ok' ? '✓ one of the site’s styles' : `⚠ ${note}`}</small>}</td></tr>
-            ))}</tbody></table>
+            <details className="d-more" key={pick}>
+              <summary>Style details <span className={off ? 'off' : ''}>{off ? `${off} look${off === 1 ? 's' : ''} off` : ''}</span></summary>
+              <table><tbody>{p.rows.map(([k, v, note]) => (
+                <tr key={k}><td>{k}</td><td className={note && note !== 'ok' ? 'off' : note}>{v}{note && note !== 'ok' && <small>⚠ {note}</small>}</td></tr>
+              ))}</tbody></table>
+            </details>
           )}
           <div className="d-list" aria-live={playing ? 'off' : 'polite'}>
             {comments.length === 0 ? <p>Your comments show up here. This is a demo, so nothing is saved.</p>
