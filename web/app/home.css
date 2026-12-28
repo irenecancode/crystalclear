@@ -217,3 +217,12 @@ body:has(.home) .theme-toggle { right: max(5vw, 16px); top: 24px; }
 .show .d-menu { margin-block: 3px; transition: padding .45s, border-radius .45s, margin .45s; } .show .d-menu.fixed { margin-block: 0; }
 @media (max-width: 400px) { .home .show .d-ways p { font-size: 15px; white-space: nowrap; } .show .d-list button, .show .d-list b { font-size: 13px; } }
 @media (max-width: 340px) { .show .d-panel { height: 530px; } .show .d-list button > span:not([class]) { white-space: normal; } .home .show .d-ways p { font-size: 13px; } .show .d-dots button { width: 20px; } }
+
+/* Compare in the demo: the button beside the selection, then a dimmed page with only the two buttons lit */
+.d-site { position: relative; z-index: 0; } .d-spot { position: relative; display: inline-flex; align-self: center; }
+.d-site::after { content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(27, 16, 22, .62); opacity: 0; pointer-events: none; transition: opacity .25s; } .d-site.dimming::after { opacity: 1; }
+.d-spot:has(.d-act) { z-index: 4; } .dimming .d-spot[data-lit], .dimming .d-spot:hover, .dimming .d-spot:focus-within { z-index: 3; } .dimming .d-spot:has(.d-act) { z-index: 4; }
+.dimming .d-spot:is([data-lit], :hover):not(:has(.d-act)) > button { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #6d28d9, 0 0 0 8px #fff; }
+.d-act { position: absolute; left: 0; top: calc(100% + 10px); display: flex; align-items: center; gap: 2px; padding: 3px; background: #1b1016; color: #fff; border-radius: 12px 12px 12px 3px; box-shadow: 0 6px 18px rgba(27, 16, 22, .35); font-size: 13px; white-space: nowrap; }
+.d-act button { min-height: 28px; padding: 3px 10px; border-radius: 9px; background: #ff8ac3; color: #1b1016; font-size: 13px; font-weight: 600; cursor: pointer; } .d-act > span { padding: 0 4px 0 9px; } .d-act .quiet { background: none; color: #fff; text-decoration: underline; padding-inline: 8px; }
+@media (prefers-reduced-motion: reduce) { .d-site::after { transition: none; } }

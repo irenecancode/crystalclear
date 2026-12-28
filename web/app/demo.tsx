@@ -52,34 +52,39 @@ export function Demo() {
   const [scene, setScene] = useState(0);
   const [fixed, setFixed] = useState(0); // how many of the comments are fixed on the page
   const [typing, setTyping] = useState(false);
-  const [cursor, setCursor] = useState<{ x: number; y: number; down: boolean; shift: boolean } | null>(null);
+  const [picking, setPicking] = useState(false); // Compare was pressed: the page dims until the second thing is clicked
+  const [lit, setLit] = useState(false); // Toby's cursor is over the second thing
+  const [cursor, setCursor] = useState<{ x: number; y: number; down: boolean } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const run = useRef(0); // changing this number cancels the script that is running
   const chosen = useRef(false); // someone pressed something, so don't start again by ourselves
 
-  const stop = useCallback(() => { run.current++; setPlaying(false); setTyping(false); setCursor(null); }, []);
+  const stop = useCallback(() => { run.current++; setPlaying(false); setTyping(false); setLit(false); setCursor(null); }, []);
 
   const play = useCallback(async (from = 0) => {
     const id = ++run.current;
     const wait = async (ms: number) => { await new Promise(r => setTimeout(r, ms)); if (run.current !== id) throw new Error('stopped'); };
-    const click = async (name: string, shift = false) => {
+    const click = async (name: string, arrived?: () => void) => {
       const box = frame.current?.getBoundingClientRect(), r = frame.current?.querySelector(`[data-el="${name}"]`)?.getBoundingClientRect();
       if (!box || !r) return;
-      const at = { x: r.left - box.left + r.width * 0.6, y: r.top - box.top + r.height * 0.6, shift };
+      const at = { x: r.left - box.left + r.width * 0.6, y: r.top - box.top + r.height * 0.6 };
       setCursor({ ...at, down: false }); await wait(900);
+      if (arrived) { arrived(); await wait(900); }
       setCursor({ ...at, down: true }); await wait(160);
       setCursor({ ...at, down: false });
     };
     setPlaying(true); setTyping(false);
     try {
       for (;;) {
-        setComments(from < SCENES.length ? [] : ALL); setFixed(0); setPick(SCENES[from]?.clicks[0] ?? 'fix'); setText(''); setScene(from);
+        setPicking(false); setLit(false); setComments(from < SCENES.length ? [] : ALL); setFixed(0); setPick(SCENES[from]?.clicks[0] ?? 'fix'); setText(''); setScene(from);
         await wait(500);
         for (const [n, s] of SCENES.entries()) {
           if (n < from) continue;
           setScene(n);
           for (const [i, el] of s.clicks.entries()) {
-            await click(el, i > 0);
+            if (i > 0) { await click('compare'); setPicking(true); await wait(700); }
+            await click(el, i > 0 ? () => setLit(true) : undefined);
+            setPicking(false); setLit(false);
             setPick(i === s.clicks.length - 1 ? s.ends : el); setText('');
             await wait(450);
           }
@@ -134,15 +139,23 @@ export function Demo() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { stop(); choose(WAYS[i][0]); if (i === SCENES.length) { setComments(ALL); setFixed(ALL.length); } } else play(i);
   };
 
-  const choose = (next: Pick) => { setPick(next); setText(PICKS[next].hint); setFixed(0); };
+  const choose = (next: Pick) => { setPicking(false); setPick(next); setText(PICKS[next].hint); setFixed(0); };
   const click = (el: Pick) => (e: React.MouseEvent) => {
     const pair = (pick === 'order' && el === 'menu') || (pick === 'menu' && el === 'order');
-    choose(e.shiftKey && pair ? 'compare' : el);
+    choose((picking || e.shiftKey) && pair ? 'compare' : el);
   };
   const mark = (el: Pick) => {
     const on = pick === el || (pick === 'compare' && (el === 'order' || el === 'menu'));
     return { 'data-on': on ? (pick === 'compare' && el === 'menu' ? 'b' : 'a') : undefined, 'aria-pressed': on };
   };
+  const other = pick === 'order' ? 'menu' : 'order';
+  // The Compare button beside a selected button, and what it says once pressed.
+  const compare = (el: Pick) => pick !== el ? null : (
+    <span className="d-act">
+      {picking ? <><span>Now click “{PICKS[other].text}”</span><button type="button" className="quiet" onClick={() => setPicking(false)}>Cancel</button></>
+        : <button type="button" data-el="compare" onClick={() => { setPicking(true); frame.current?.querySelector<HTMLElement>(`[data-el="${other}"]`)?.focus({ preventScroll: true }); }}>⇄ Compare</button>}
+    </span>
+  );
   const pins = (el: Pick) => comments.map((c, i) => {
     const letter = c.on === 'compare' ? (el === 'order' ? 'A' : el === 'menu' ? 'B' : '') : '';
     return c.on === el || letter ? <span className={`d-pin${i < fixed ? ' done' : ''}`} key={i}>{i < fixed ? '✓' : `${i + 1}${letter}`}</span> : null;
@@ -161,7 +174,7 @@ export function Demo() {
       </div>
       <div className={`d-window${playing ? ' is-playing' : ''}`} ref={frame} onPointerDownCapture={takeOver} onKeyDownCapture={e => { if (e.key !== 'Tab' && e.key !== 'Shift') takeOver(); }}>
         <div className="d-bar" aria-hidden="true"><i /><i /><i /><span>good-dog-bakery.vercel.app</span></div>
-        <div className="d-site">
+        <div className={`d-site${picking ? ' dimming' : ''}`}>
           <div className="d-nav">
             <b>Good Dog Bakery</b>
             <button type="button" className="d-links" data-el="nav" {...mark('nav')} onClick={click('nav')}><span>Cakes</span><span>Treats</span><span>Our story</span>{pins('nav')}</button>
@@ -172,8 +185,8 @@ export function Demo() {
               <button type="button" className={`d-title${fixed > 0 ? ' fixed' : ''}`} data-el="title" {...mark('title')} onClick={click('title')}>Birthday cakes for good dogs{pins('title')}</button>
               <p>Baked every morning with <button type="button" className="d-typo" data-el="typo" {...mark('typo')} onClick={click('typo')}>{fixed > 1 ? 'the' : 'teh'}{pins('typo')}</button> smoothest peanut butter in town.</p>
               <div className="d-actions">
-                <button type="button" className="d-order" data-el="order" {...mark('order')} onClick={click('order')}>Order a cake{pins('order')}</button>
-                <button type="button" className={`d-menu${fixed > 2 ? ' fixed' : ''}`} data-el="menu" {...mark('menu')} onClick={click('menu')}>See the menu{pins('menu')}</button>
+                <span className="d-spot"><button type="button" className="d-order" data-el="order" {...mark('order')} onClick={click('order')}>Order a cake{pins('order')}</button>{compare('order')}</span>
+                <span className="d-spot" data-lit={lit || undefined}><button type="button" className={`d-menu${fixed > 2 ? ' fixed' : ''}`} data-el="menu" {...mark('menu')} onClick={click('menu')}>See the menu{pins('menu')}</button>{compare('menu')}</span>
               </div>
             </div>
             <button type="button" className="d-cake" {...mark('cake')} onClick={click('cake')} aria-label="Picture of a birthday cake">
@@ -206,7 +219,7 @@ export function Demo() {
         </div>
 
         <div className="d-panel">
-          <p className="d-kind"><b>{p.kind}</b> {p.text}</p>
+          <p className="d-kind"><b>{picking ? 'Compare with…' : p.kind}</b> {picking ? '' : p.text}</p>
           {pick === 'typo' && <blockquote>…every morning with <mark>teh</mark> smoothest peanut butter…</blockquote>}
           {pick === 'compare' && (
             <table>
@@ -233,13 +246,13 @@ export function Demo() {
           )}
           <div className="d-list" aria-live={playing ? 'off' : 'polite'}>
             {comments.length === 0 ? <p>Your comments show up here. This is a demo, so nothing is saved.</p>
-              : comments.map((c, i) => <button type="button" key={i} onClick={() => setPick(c.on)}>{c.who === 'You' ? <span className="d-face">You</span> : <img className="d-face" src={`/${c.who.toLowerCase()}.webp`} width="34" height="34" alt="" />}<span>{c.who !== 'You' && <b>{c.who}</b>}{c.text}</span><span className={`d-num${i < fixed ? ' done' : ''}`}>{i < fixed ? '✓' : i + 1}</span></button>)}
+              : comments.map((c, i) => <button type="button" key={i} onClick={() => { setPicking(false); setPick(c.on); }}>{c.who === 'You' ? <span className="d-face">You</span> : <img className="d-face" src={`/${c.who.toLowerCase()}.webp`} width="34" height="34" alt="" />}<span>{c.who !== 'You' && <b>{c.who}</b>}{c.text}</span><span className={`d-num${i < fixed ? ' done' : ''}`}>{i < fixed ? '✓' : i + 1}</span></button>)}
           </div>
         </div>
         {cursor && (
           <div className={`d-cursor ${actor.toLowerCase()}${cursor.down ? ' down' : ''}`} style={{ transform: `translate(${cursor.x}px, ${cursor.y}px)` }} aria-hidden="true">
             <svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2l19 15-9 1.4L8.500 27z" stroke="#fff" strokeWidth="2.500" strokeLinejoin="round" /></svg>
-            <span>{actor}{cursor.shift && ' + Shift'}</span>
+            <span>{actor}</span>
           </div>
         )}
       </div>
