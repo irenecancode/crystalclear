@@ -470,6 +470,7 @@
   table.plain td.v, table.plain .m { font-family: inherit; font-size: 13.5px; white-space: normal; } table.plain .m { font-size: 13px; } table.plain td.k { width: 96px; }
   .try { display: grid; gap: 6px; margin: 8px 0 4px; white-space: normal; font: 13px/1.4 'CC Sans', ui-sans-serif, system-ui, sans-serif; color: var(--fg); } .sws { display: flex; flex-wrap: wrap; gap: 8px; }
   .sws button { width: 28px; height: 28px; padding: 0; border: 1.5px solid var(--btn-line); border-radius: 50%; } .sws button[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .guide i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.8px solid currentColor; border-radius: 50%; font: 700 13px/1 'CC Sans', ui-sans-serif, system-ui, sans-serif; }
   .tips b { color: var(--fg); } .tips > div + div { margin-top: 10px; }
   .tip { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; } .tip b { background: var(--field); color: var(--field-fg); font-size: 13px; padding: 5px 0; text-align: center; border-radius: 9px 9px 9px 2px; }
   .act { position: fixed; display: none; align-items: center; gap: 4px; pointer-events: auto; padding: 4px; background: #1b1016; color: #fff; border-radius: 13px 13px 13px 3px; box-shadow: 0 6px 20px rgba(27,16,22,.35); font-size: 14px; white-space: nowrap; }
@@ -802,6 +803,7 @@
     shape: 'pen', ink: INKS[store.get(INK_KEY, '')] ? store.get(INK_KEY, '') : 'pink', fly: null, // the pen's settings, and which options are open beside the tools
     shapes: [], shapesOn: null, // the drawing being made, and the part of the page it belongs to
     only: { people: [], about: [] }, hide: { drawings: false, stickers: false }, filtering: false, // which comments to show, and what to draw on the page
+    guide: false,       // "How it works", opened with the ? button
     peek: false,        // the list, opened while writing
     stickers: [],
     sticky: null,       // id of your sticker whose words are being written
@@ -1037,7 +1039,7 @@
   const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const people = () => backendInfo.people || [];
   const placeOf = id => { const i = people().findIndex(p => p.person === id); return i < 0 ? people().length : i; };
-  const face = (name, color) => `<span class="face" aria-hidden="true"${color ? ` style="background:${color};color:#1b1016"` : ''}>${esc(([...name.trim()][0] || '?').toUpperCase())}</span>`;
+  const face = (name, color) => `<span class="face" aria-hidden="true"${color ? ` style="background:${color};color:#1b1016"` : ''}>${name.trim() ? esc([...name.trim()][0].toUpperCase()) : '<svg viewBox="0 0 22 22" width="18" height="18" fill="currentColor"><circle cx="11" cy="7.500" r="3.800"/><path d="M3.500 19a7.500 6.500 0 0 1 15 0z"/></svg>'}</span>`;
   const faceOf = x => (x.person ? face(x.author_name, PEOPLE[placeOf(x.person) % PEOPLE.length]) : '');
   function nameOf(x) {
     const before = x.person ? people().slice(0, placeOf(x.person)).filter(p => p.names.some(n => sameName(n, x.author_name))).length : 0;
@@ -1072,6 +1074,7 @@
     const q = m[1].toLowerCase(), others = people().filter(p => !p.me);
     const list = others.filter(p => labelFor(p).toLowerCase().split(/\s+/).some((w, i, all) => all.slice(i).join(' ').startsWith(q))).slice(0, 6);
     if (!list.length && (q || others.length)) return;
+    if (list.length === 1 && labelFor(list[0]).toLowerCase() === q) return; // the whole name is there already
     tagging = { box, start: box.selectionStart - m[1].length - 1, list, i: 0 };
     const el = doc.createElement('div');
     el.className = 'names';
@@ -1505,6 +1508,22 @@
     return `<footer>${state.naming ? `<div class="taken small" role="status">${esc(takenText(state.renameDraft))}</div>` : ''}${you}${state.naming ? '' : theme}</footer>`;
   }
 
+  // The same tips a first-timer sees, and the rest of the tools, whenever someone asks for them.
+  function renderGuide() {
+    const tip = (what, does) => `<div class="tip"><b>${what}</b><span>${does}</span></div>`, key = k => `<kbd>${k}</kbd>`;
+    return `<section class="tips muted" aria-label="How it works">
+      <div class="row between"><b class="what">How it works</b><button class="ghost" data-act="guide">Close</button></div>
+      ${tip('Click', 'anything on the page to comment on it')}
+      ${tip('Double-click', 'a word in a sentence to point out a typo')}
+      ${tip('⇄ Compare', 'shows up beside whatever you click, to compare it with something else')}
+      ${tip('Draw', 'a line, circle or box on the page, then type what you mean')}
+      ${CFG?.api ? tip('Stickers', 'go anywhere. Drag to move them, pull a corner to resize or turn') : ''}
+      ${backend.shared ? tip('@', 'in a comment tags someone') : ''}
+      ${tip('Browse', 'to use the site as usual and get to its other pages')}
+      <div class="small">Keys: ${key('C')} comment, ${key('D')} draw, ${CFG?.api ? `${key('S')} stickers, ` : ''}${key('B')} browse, ${key('?')} this guide</div></section>`;
+  }
+  function toggleGuide() { state.guide = !state.guide; state.menu = false; if (state.guide) state.view = 'inspect'; render(); if (state.guide) panel.scrollTop = 0; }
+
   function renderInspect() {
     const el = state.locked;
     const open = state.openNote ? state.notes.find(n => n.id === state.openNote) : null;
@@ -1531,6 +1550,7 @@
       </section>`;
     } else if (!open && readonly()) {
       html += state.notes.length ? '' : '<section class="tips muted"><div>Comments will show up here as people add them.</div></section>';
+    } else if (state.guide) { // it says all this already
     } else if (!open && !state.inspecting) {
       html += '<section class="tips muted"><div><b>You’re browsing.</b> Links, menus and buttons work as usual.</div><div>Found something? Switch to <b>Comment</b> above.</div></section>';
     } else if (!open && !state.notes.length) {
@@ -1614,12 +1634,13 @@
         ${readonly() ? '<span class="seg only">View only</span>' : `<span class="seg" role="group" aria-label="What clicking the page does"><button data-act="comment-mode" aria-pressed="${state.inspecting}" title="Click things on the page to comment on them (C)" aria-keyshortcuts="c">Comment</button><button data-act="browse-mode" aria-pressed="${!state.inspecting}" title="Use the page as usual: follow links, open menus (B)" aria-keyshortcuts="b">Browse</button></span>`}
         ${canDevice() ? `<button class="phone" data-act="devices" aria-haspopup="menu" aria-expanded="${state.menu === 'devices'}" data-on="${!!device}" aria-label="Screen: ${device ? device.name : 'full size'}" title="See it on a phone or tablet">${deviceIcon(device?.look || 'island')}</button>` : ''}
         ${CFG?.embed ? '<button class="ghost share" data-act="share" aria-haspopup="menu" aria-label="Share" title="Share"><svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 13.500V2.500M7.200 6L11 2.300 14.800 6M7.500 9.500H5.500a1.500 1.500 0 0 0-1.500 1.500v7a1.500 1.500 0 0 0 1.500 1.500h11a1.500 1.500 0 0 0 1.500-1.500v-7a1.500 1.500 0 0 0-1.500-1.500h-2"/></svg></button>' : ''}
+        ${readonly() ? '' : `<button class="ghost guide" data-act="guide" aria-expanded="${state.guide}" aria-label="How it works" title="How it works (?)" aria-keyshortcuts="?"><i>?</i></button>`}
         <button class="ghost" data-act="menu" aria-haspopup="menu" aria-expanded="${state.menu === 'menu'}" aria-label="More" title="More" style="font-size:22px;line-height:1;padding:0">⋯</button>
         ${CFG?.embed ? '' : '<button class="ghost" data-act="close" aria-label="Close" title="Close (click the bookmark again to reopen)">✕</button>'}
         ${state.menu === 'devices' ? renderDevices() : state.menu === 'share' ? renderShare() : state.menu ? renderSheet() : ''}
       </header>
       ${backendInfo.error ? `<section class="small" style="color:var(--warn)">${esc(backendInfo.error)}</section>` : ''}
-      ${state.view === 'tokens' ? `<section><button class="link" data-act="view">← Back to comments</button></section>${renderTokens()}` : renderInspect()}
+      ${state.view === 'tokens' ? `<section><button class="link" data-act="view">← Back to comments</button></section>${renderTokens()}` : (state.guide ? renderGuide() : '') + renderInspect()}
       ${renderYou()}`;
     if (state.menu && wasOpen) panel.querySelector('.sheet').classList.add('still'); // only slides in once
     panel.scrollTop = keepScroll;
@@ -2078,7 +2099,7 @@
         const back = state.menu || 'rename';
         e.preventDefault(); state.menu = state.naming = false; render();
         panel.querySelector(`[data-act="${back}"]`)?.focus({ preventScroll: true });
-      } else if (screens) { e.preventDefault(); closeScreens(); } else if (state.sticky) { e.preventDefault(); endSticky(false); render(); } else if (state.openNote) { e.preventDefault(); closeThread(); } else if (state.tool) { e.preventDefault(); setMode(true); }
+      } else if (screens) { e.preventDefault(); closeScreens(); } else if (state.sticky) { e.preventDefault(); endSticky(false); render(); } else if (state.openNote) { e.preventDefault(); closeThread(); } else if (state.tool) { e.preventDefault(); setMode(true); } else if (state.guide) { e.preventDefault(); toggleGuide(); panel.querySelector('[data-act="guide"]')?.focus({ preventScroll: true }); }
     }
     if (e.key === 'Enter' && e.target.dataset?.field === 'rename') { e.preventDefault(); panel.querySelector('[data-act="save-name"]').click(); }
     if (state.menu && /^Arrow(Up|Down)$/.test(e.key)) {
@@ -2091,7 +2112,15 @@
   });
   panel.addEventListener('pointerdown', e => { if (e.target.closest('.names')) e.preventDefault(); }); // keep the text box focused
   panel.addEventListener('mousedown', e => { if (e.target.closest('.names')) e.preventDefault(); });
-  panel.addEventListener('focusout', e => { if (tagging && e.target === tagging.box && e.target.isConnected) closeTagging(); });
+  // The list sits above the Comment button. Closing it mid-press would move the button away from the pointer, so wait for the click.
+  let pressing = false;
+  panel.addEventListener('pointerdown', () => {
+    pressing = true;
+    const done = () => { pressing = false; setTimeout(() => { if (tagging && panel.getRootNode().activeElement !== tagging.box) closeTagging(); }); };
+    panel.ownerDocument.addEventListener('pointerup', done, { once: true, capture: true });
+    panel.ownerDocument.addEventListener('pointercancel', done, { once: true, capture: true });
+  }, true);
+  panel.addEventListener('focusout', e => { if (tagging && !pressing && e.target === tagging.box && e.target.isConnected) closeTagging(); });
   panel.addEventListener('click', async e => {
     const name = e.target.closest('[data-tag]');
     if (name && tagging) { pickTag(Number(name.dataset.tag)); return; }
@@ -2111,6 +2140,7 @@
       case 'devices': toggleSheet('devices'); break;
       case 'device': closeScreens(); setDevice(DEVICES.find(d => d.id === btn.dataset.id) || null); render(); panel.querySelector('[data-act="devices"]')?.focus({ preventScroll: true }); break;
       case 'menu': toggleSheet('menu'); break;
+      case 'guide': toggleGuide(); break;
       case 'details': state.details = !(state.details || trying); render(); break;
       case 'all-rows': state.allRows = !state.allRows; render(); break;
       case 'pdf': openReport(exported()); break;
@@ -2628,6 +2658,7 @@
     if (!state.visible || readonly() || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || state.menu || screens) return;
     if (e.composedPath()[0].closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')) return;
     const key = e.key.toLowerCase();
+    if (key === '?') { e.preventDefault(); toggleGuide(); return; }
     if (!'cdsb'.includes(key) || key.length > 1 || (key === 's' && !CFG?.api)) return;
     e.preventDefault();
     if (key === 'b') { state.fly = null; setMode(false); }
