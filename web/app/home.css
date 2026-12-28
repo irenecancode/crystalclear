@@ -185,3 +185,21 @@ body:has(.home) .theme-toggle { right: max(5vw, 16px); top: 24px; }
   .flow { grid-template-columns: minmax(0, 1fr); gap: 12px; } .flow > * { grid-column: 1 !important; grid-row: auto !important; } .box.from { text-align: center; }
   .arrow { width: 56px; height: 56px; justify-self: center; align-self: center !important; transform: rotate(100deg) !important; } .arrow.down, .arrow.in-up { display: none; }
 }
+
+/* smaller slideshow: fits on one screen, with quiet controls */
+@media (min-width: 901px) {
+  .home .show > * { max-width: 920px; } .home .show { padding-block: clamp(40px, 5vw, 64px); }
+  .show .d-window { grid-template-columns: minmax(0, 1fr) 272px; } .show .d-panel { padding: 16px; font-size: 14px; min-height: 440px; }
+  .show .d-bar { padding-block: 7px; } .show .d-nav { padding: 6px 22px; } .show .d-hero { padding: 18px 22px; } .show .d-shop { padding: 12px 22px 18px; }
+  .show .d-title { font-size: 27px; } .show .d-title.fixed { font-size: 31px; } .show .d-cake svg { max-height: 190px; } .show .d-shop svg { height: 64px; }
+  .show .d-panel textarea { min-height: 58px; } .show .d-fixer { padding: 12px; gap: 10px; } .show .d-fixer img { width: 52px; height: 52px; }
+}
+.d-dots button { width: 24px; height: 32px; } .d-dots button::before { width: 6px; height: 6px; border-width: 1.5px; }
+.d-play { width: 32px; height: 32px; padding: 6px; margin-right: -6px; } .d-play svg { width: 20px; height: 20px; }
+
+/* smaller side dots */
+.progress { gap: 4px; } .progress > div { padding: 2px 0; border: 0; background: none; }
+.progress > div button { width: 24px; height: 24px; } .progress > div button::before { width: 6px; height: 6px; border: 0; background: var(--soft); box-shadow: 0 0 0 1.5px var(--paper); }
+.progress [aria-current]::before { height: 14px; border-radius: 3px; background: var(--pin); } .progress span { right: 28px; }
+@media (min-width: 761px) { .progress .up { width: 24px; height: 24px; } .progress .up svg { width: 14px; height: 14px; } }
+@media (max-width: 760px) { .progress .up { width: 40px; height: 40px; } }
