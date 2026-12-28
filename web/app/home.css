@@ -203,3 +203,17 @@ body:has(.home) .theme-toggle { right: max(5vw, 16px); top: 24px; }
 .progress [aria-current]::before { height: 14px; border-radius: 3px; background: var(--pin); } .progress span { right: 28px; }
 @media (min-width: 761px) { .progress .up { width: 24px; height: 24px; } .progress .up svg { width: 14px; height: 14px; } }
 @media (max-width: 760px) { .progress .up { width: 40px; height: 40px; } }
+
+/* one height for every example, so the page never moves while it plays */
+.show .d-panel { height: 500px; min-height: 0; overflow-y: auto; } .show .d-panel > * { flex-shrink: 0; }
+@media (min-width: 901px) { .show .d-panel, .show .d-site { height: 470px; } }
+.show .d-panel table { margin-bottom: 10px; } .show .d-panel table td { padding-block: 5px; } .show .d-post { margin: 8px 0 10px; min-height: 38px; }
+.show .d-list { padding-top: 8px; } .show .d-list button { padding: 4px 0; min-height: 0; gap: 8px; } .show .d-face { width: 26px; height: 26px; font-size: 11px; }
+.show .d-list button > span:not([class]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .show .d-list button b { display: inline; margin-right: 6px; }
+.show .d-title { transition: transform .45s; transform-origin: left bottom; } .show .d-title.fixed { font-size: clamp(27px, 2.9vw, 36px); transform: scale(1.12); }
+@media (min-width: 901px) { .show .d-title.fixed { font-size: 27px; } }
+@media (min-width: 901px) { .show .d-window { grid-template-columns: minmax(0, 1fr) 312px; } .show .d-list button, .show .d-list b { font-size: 13px; } }
+@media (min-width: 901px) and (max-width: 1040px) { .show .d-panel, .show .d-site { height: 550px; } }
+.show .d-menu { margin-block: 3px; transition: padding .45s, border-radius .45s, margin .45s; } .show .d-menu.fixed { margin-block: 0; }
+@media (max-width: 400px) { .home .show .d-ways p { font-size: 15px; white-space: nowrap; } .show .d-list button, .show .d-list b { font-size: 13px; } }
+@media (max-width: 340px) { .show .d-panel { height: 530px; } .show .d-list button > span:not([class]) { white-space: normal; } .home .show .d-ways p { font-size: 13px; } .show .d-dots button { width: 20px; } }

@@ -122,6 +122,12 @@ export function Demo() {
 
   const takeOver = () => { chosen.current = true; if (playing) stop(); };
   const actor = SCENES[scene]?.who ?? 'Crystal';
+  // The panel keeps one height, so a visitor's newest comment may need scrolling to.
+  useEffect(() => {
+    const panel = frame.current?.querySelector('.d-panel');
+    if (panel && !playing && comments.length) panel.scrollTop = panel.scrollHeight;
+  }, [comments.length, playing]);
+
   const shown = playing ? scene : pick === 'fix' ? 3 : pick === 'compare' ? 2 : pick === 'typo' ? 1 : 0;
   const jump = (i: number) => {
     chosen.current = true;
@@ -207,7 +213,7 @@ export function Demo() {
               <thead><tr><th>2 different</th><th><i>A</i></th><th><i>B</i></th></tr></thead>
               <tbody>
                 <tr><td>Corner roundness</td><td>8px</td><td className="off">18px</td></tr>
-                <tr><td>Space inside</td><td>12px top and bottom</td><td>9px top and bottom</td></tr>
+                <tr><td>Space inside</td><td>12px</td><td>9px</td></tr>
               </tbody>
             </table>
           )}
